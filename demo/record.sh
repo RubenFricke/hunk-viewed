@@ -6,7 +6,6 @@
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
-DEMO=${HUNK_VIEWED_DEMO:-/tmp/hunk-viewed-demo}
 OUT="$ROOT/demo/out/hero.gif"
 FINAL="$ROOT/demo/hero.gif"
 MAX_BYTES=$((1500 * 1024))
@@ -18,7 +17,8 @@ done
 # The fixture: five short files with small changes, one of them with three
 # hunks, so the whole review fits the recording. Fixed dates keep the
 # recording the same on every run.
-rm -rf "$DEMO"
+DEMO=$(mktemp -d "${TMPDIR:-/tmp}/hunk-viewed-demo.XXXXXX")
+trap 'rm -rf -- "$DEMO"' EXIT
 mkdir -p "$DEMO/config" "$DEMO/state" "$DEMO/repo"
 cd "$DEMO/repo"
 git init -q -b main
