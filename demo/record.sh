@@ -18,6 +18,9 @@ done
 # hunks, so the whole review fits the recording. Fixed dates keep the
 # recording the same on every run.
 DEMO=$(mktemp -d "${TMPDIR:-/tmp}/hunk-viewed-demo.XXXXXX")
+if [[ "$DEMO" != /* ]]; then
+  DEMO="$PWD/$DEMO"
+fi
 trap 'rm -rf -- "$DEMO"' EXIT
 mkdir -p "$DEMO/config" "$DEMO/state" "$DEMO/repo"
 cd "$DEMO/repo"
