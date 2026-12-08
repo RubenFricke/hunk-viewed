@@ -14,13 +14,15 @@ for tool in vhs ffmpeg hunk git; do
   command -v "$tool" >/dev/null || { echo "$tool is not on PATH." >&2; exit 1; }
 done
 
+# The recording tools also use TMPDIR after the script changes directories.
+if [[ -n "${TMPDIR:-}" && "$TMPDIR" != /* ]]; then
+  export TMPDIR="$PWD/$TMPDIR"
+fi
+
 # The fixture: five short files with small changes, one of them with three
 # hunks, so the whole review fits the recording. Fixed dates keep the
 # recording the same on every run.
 DEMO=$(mktemp -d "${TMPDIR:-/tmp}/hunk-viewed-demo.XXXXXX")
-if [[ "$DEMO" != /* ]]; then
-  DEMO="$PWD/$DEMO"
-fi
 trap 'rm -rf -- "$DEMO"' EXIT
 mkdir -p "$DEMO/config" "$DEMO/state" "$DEMO/repo"
 cd "$DEMO/repo"
