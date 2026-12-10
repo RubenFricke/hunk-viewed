@@ -225,6 +225,25 @@ describe('createToggleHunk', () => {
     expect(selectedViews).toEqual(['viewed']);
   });
 
+  it('ignores X while x waits for Hunk to fold the file', async () => {
+    let hunkHasDrawn = (): void => undefined;
+    const dependencies = createDependencies({
+      waitForHunk: () =>
+        new Promise((resolve) => {
+          hunkHasDrawn = resolve;
+        }),
+    });
+    const toggleHunk = createToggleHunk(dependencies);
+    const { ctx, selectedViews } = recordContext(CART, 0);
+    const marking = toggleHunk(ctx);
+    const unmarking = dependencies.toggleFile(ctx);
+    hunkHasDrawn();
+    await Promise.all([marking, unmarking]);
+
+    expect(dependencies.store.isViewed(CART)).toBe(true);
+    expect(selectedViews).toEqual(['viewed']);
+  });
+
   it('tells the user when no hunk is selected', async () => {
     const dependencies = createDependencies();
     const { ctx, notices } = recordContext(null, null);
