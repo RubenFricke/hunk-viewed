@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import createToggleFile from './createToggleFile.ts';
+import createToggleFile, { type MarkingLock } from './createToggleFile.ts';
 import createToggleHunk from './createToggleHunk.ts';
 import createViewedStore, { type ViewedStore } from './createViewedStore.ts';
 import fakeDiffFile from '../test/fakeDiffFile.ts';
@@ -42,6 +42,7 @@ const createDependencies = ({
   announce: () => void;
   showHunks: () => void;
   waitForHunk: () => Promise<void>;
+  lock: MarkingLock;
   toggleFile: ReturnType<typeof createToggleFile>;
   announcements: number[];
   hunkStatusCalls: (string | null)[];
@@ -58,12 +59,20 @@ const createDependencies = ({
   ): void => {
     hunkStatusCalls.push(file?.path ?? null);
   };
+  const lock: MarkingLock = { isMarking: false };
   return {
     store,
     announce,
     showHunks,
     waitForHunk,
-    toggleFile: createToggleFile({ store, announce, showHunks, waitForHunk }),
+    lock,
+    toggleFile: createToggleFile({
+      store,
+      announce,
+      showHunks,
+      waitForHunk,
+      lock,
+    }),
     announcements,
     hunkStatusCalls,
   };
@@ -211,6 +220,25 @@ describe('createToggleHunk', () => {
     const second = toggleHunk(ctx);
     hunkHasDrawn();
     await Promise.all([first, second]);
+
+    expect(dependencies.store.isViewed(CART)).toBe(true);
+    expect(selectedViews).toEqual(['viewed']);
+  });
+
+  it('ignores X while x waits for Hunk to fold the file', async () => {
+    let hunkHasDrawn = (): void => undefined;
+    const dependencies = createDependencies({
+      waitForHunk: () =>
+        new Promise((resolve) => {
+          hunkHasDrawn = resolve;
+        }),
+    });
+    const toggleHunk = createToggleHunk(dependencies);
+    const { ctx, selectedViews } = recordContext(CART, 0);
+    const marking = toggleHunk(ctx);
+    const unmarking = dependencies.toggleFile(ctx);
+    hunkHasDrawn();
+    await Promise.all([marking, unmarking]);
 
     expect(dependencies.store.isViewed(CART)).toBe(true);
     expect(selectedViews).toEqual(['viewed']);

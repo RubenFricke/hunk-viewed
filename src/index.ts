@@ -6,7 +6,10 @@ import type {
 } from 'hunkdiff/extension';
 
 import announceViewedChange from './announceViewedChange.ts';
-import createToggleFile, { TOGGLE_FILE_COMMAND } from './createToggleFile.ts';
+import createToggleFile, {
+  type MarkingLock,
+  TOGGLE_FILE_COMMAND,
+} from './createToggleFile.ts';
 import createToggleHunk, { TOGGLE_HUNK_COMMAND } from './createToggleHunk.ts';
 import createViewedFileView from './createViewedFileView.ts';
 import createViewedHighlighter from './createViewedHighlighter.ts';
@@ -35,11 +38,12 @@ const viewedExtension = (hunk: HunkExtensionAPI): void => {
 
   hunk.registerFileView(createViewedFileView(store));
   hunk.registerLineHighlighter(createViewedHighlighter(store));
-  const toggleFile = createToggleFile({ store, announce, showHunks });
+  const lock: MarkingLock = { isMarking: false };
+  const toggleFile = createToggleFile({ store, announce, showHunks, lock });
   hunk.registerCommand(TOGGLE_FILE_COMMAND, toggleFile);
   hunk.registerCommand(
     TOGGLE_HUNK_COMMAND,
-    createToggleHunk({ store, announce, showHunks, toggleFile }),
+    createToggleHunk({ store, announce, showHunks, toggleFile, lock }),
   );
 
   /**

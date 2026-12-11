@@ -28,6 +28,10 @@ export interface ToggleFileContext
   readonly highlights: Pick<ExtensionLineHighlightControls, 'refresh'>;
 }
 
+export interface MarkingLock {
+  isMarking: boolean;
+}
+
 export interface ToggleFileDependencies {
   readonly store: ViewedStore;
   readonly announce: () => void;
@@ -37,6 +41,11 @@ export interface ToggleFileDependencies {
     file: ViewedFile | null,
   ) => void;
   readonly waitForHunk?: () => Promise<void>;
+  /**
+   * The caller gives the same lock to both toggle commands. A command does
+   * nothing while the other command waits for Hunk.
+   */
+  readonly lock: MarkingLock;
 }
 
 export type ToggleFile = (ctx: ToggleFileContext) => Promise<void>;
@@ -47,15 +56,14 @@ const createToggleFile = ({
   announce,
   showHunks,
   waitForHunk = yieldToHunk,
+  lock,
 }: ToggleFileDependencies): ToggleFile => {
-  let isMarking = false;
-
   return async (ctx) => {
     /**
      * A held key arrives as a burst, and each press sees the selection as it
      * was before the first one jumped, so a second press would unmark again.
      */
-    if (isMarking) {
+    if (lock.isMarking) {
       return;
     }
     const { file } = ctx.selection;
@@ -75,7 +83,7 @@ const createToggleFile = ({
       return;
     }
 
-    isMarking = true;
+    lock.isMarking = true;
     try {
       const progress = await foldViewedFile(ctx, file, {
         store,
@@ -99,7 +107,7 @@ const createToggleFile = ({
         ctx.notify('No unviewed file is visible', 'info');
       }
     } finally {
-      isMarking = false;
+      lock.isMarking = false;
     }
   };
 };
