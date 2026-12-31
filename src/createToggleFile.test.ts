@@ -247,17 +247,18 @@ describe('createToggleFile', () => {
     expect(dependencies.announcements).toEqual([1, 0]);
   });
 
-  it('shows the progress after each toggle', async () => {
+  it('updates the count after each toggle while another file stays viewed', async () => {
     const dependencies = createDependencies();
     dependencies.store.reconcile(FILES);
+    dependencies.store.mark(ORDER);
     const toggleFile = createToggleFile(dependencies);
     const { ctx, statusItems } = recordContext(CART);
     await toggleFile(ctx);
     await toggleFile(ctx);
 
     expect(statusItems.map((item) => item.spans[0]?.text)).toEqual([
+      '2 of 3 files viewed',
       '1 of 3 files viewed',
-      '0 of 3 files viewed',
     ]);
   });
 
