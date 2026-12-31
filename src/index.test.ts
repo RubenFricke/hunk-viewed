@@ -31,6 +31,8 @@ const loadExtension = (config: Record<string, unknown> = {}) => {
   const handlers = new Map<ExtensionEventName, unknown>();
   const commands = new Map<string, ExtensionCommandHandler>();
   const items = new Map<string, ExtensionStatusItem>();
+  const notices: string[] = [];
+  const events: { event: string; payload: unknown }[] = [];
   /** The item id of every status line write, both set and clear. */
   const statusWrites: string[] = [];
   const statusLine: ExtensionStatusLineControls = {
@@ -53,7 +55,12 @@ const loadExtension = (config: Record<string, unknown> = {}) => {
     },
     registerFileView: () => undefined,
     registerLineHighlighter: () => undefined,
-    events: { on: () => undefined, emit: () => undefined },
+    events: {
+      on: () => undefined,
+      emit: (event, payload) => {
+        events.push({ event, payload });
+      },
+    },
   } satisfies Pick<
     HunkExtensionAPI,
     | 'config'
@@ -75,7 +82,9 @@ const loadExtension = (config: Record<string, unknown> = {}) => {
     await handler?.(payload, {
       cwd: '/fixture',
       statusLine,
-      notify: () => undefined,
+      notify: (message: string) => {
+        notices.push(message);
+      },
     } as unknown as ExtensionEventContext);
   };
   /** Hunk sends both events on a reload, each with its own payload copy. */
@@ -112,7 +121,7 @@ const loadExtension = (config: Record<string, unknown> = {}) => {
     }
     await handler({ ...recorded.ctx, statusLine } as ExtensionCommandContext);
   };
-  return { items, statusWrites, load, select, toggle };
+  return { items, notices, events, statusWrites, load, select, toggle };
 };
 
 describe('viewed status through the extension', () => {
@@ -229,6 +238,30 @@ describe('viewed status through the extension', () => {
 
     await host.load([FILE], true);
     expect(countHandledLoads()).toBe(3);
+  });
+
+  it('reports every reload that drops a mark', async () => {
+    const host = loadExtension();
+    await host.load([FILE, OTHER]);
+    await host.toggle(OTHER, [FILE, OTHER]);
+    let current = FILE;
+
+    for (const addedLine of ['first', 'second']) {
+      await host.toggle(current, [current, OTHER]);
+      host.events.length = 0;
+      host.notices.length = 0;
+
+      current = { ...current, patch: `${current.patch}\n+${addedLine}` };
+      await host.load([current, OTHER], true);
+
+      expect(host.events).toEqual([
+        { event: 'hunk-viewed:changed', payload: { viewed: [OTHER.path] } },
+      ]);
+      expect(host.notices).toHaveLength(1);
+      expect(host.items.get('progress')?.spans[0]?.text).toBe(
+        '1 of 2 files viewed',
+      );
+    }
   });
 
   it('clears the indication when reload removes every file', async () => {
