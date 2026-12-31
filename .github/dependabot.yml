@@ -32,7 +32,7 @@ updates:
     # that file.
     cooldown:
       default-days: 3
-    open-pull-requests-limit: 3
+    open-pull-requests-limit: 4
     commit-message:
       prefix: chore
     ignore:
@@ -40,7 +40,16 @@ updates:
       # raises that minimum. compat.yml tests the newest Hunk every day.
       - dependency-name: hunkdiff
     # A major update gets its own pull request, so one that breaks the checks
-    # does not hold up the rest.
+    # does not hold up the rest. So does each TypeScript update, because
+    # typescript-eslint can refuse a new TypeScript. New lint rules and new
+    # formatting can need code changes, so those packages have their own group.
     groups:
+      lint-and-format:
+        patterns:
+          - '*eslint*'
+          - 'prettier*'
+        update-types: [minor, patch]
       minor-and-patch:
+        patterns: ['*']
+        exclude-patterns: [typescript]
         update-types: [minor, patch]
