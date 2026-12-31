@@ -1,3 +1,5 @@
+import type { ReleaseStatus } from './parseReleases.ts';
+
 export const RELEASE_BUMPS = ['patch', 'minor', 'major'] as const;
 export type ReleaseBump = (typeof RELEASE_BUMPS)[number];
 
@@ -11,7 +13,7 @@ interface PlanReleaseOptions {
   readonly bump: ReleaseBump;
   readonly packageVersion: string;
   readonly tags: readonly string[];
-  readonly releases?: ReadonlyMap<string, 'draft' | 'published'> | undefined;
+  readonly releases?: ReadonlyMap<string, ReleaseStatus> | undefined;
 }
 
 type Version = readonly [number, number, number];
