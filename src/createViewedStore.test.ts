@@ -42,6 +42,23 @@ describe('createViewedStore', () => {
     expect(store.isViewed(CART)).toBe(false);
   });
 
+  it('keeps the marked changes until another mark replaces them', () => {
+    const store = createViewedStore();
+    const edited = {
+      ...CART,
+      patch: CART.patch.replace('+return 2;', '+return 3;'),
+    };
+    store.mark(CART);
+
+    expect(store.isViewed(edited)).toBe(false);
+    expect(store.isViewed(CART)).toBe(true);
+
+    store.mark(edited);
+
+    expect(store.isViewed(CART)).toBe(false);
+    expect(store.isViewed(edited)).toBe(true);
+  });
+
   it('keeps a mark when the same changes move to other line numbers', () => {
     const store = createViewedStore();
     store.mark(CART);
