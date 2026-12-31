@@ -20,3 +20,27 @@ updates:
     groups:
       actions:
         patterns: ['*']
+
+  - package-ecosystem: bun
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:30'
+      timezone: Europe/Amsterdam
+    # The same wait as minimumReleaseAge in bunfig.toml. Dependabot does not read
+    # that file.
+    cooldown:
+      default-days: 3
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: chore
+    ignore:
+      # The pin is the oldest Hunk that hunk-viewed supports. Only a person
+      # raises that minimum. compat.yml tests the newest Hunk every day.
+      - dependency-name: hunkdiff
+    # A major update gets its own pull request, so one that breaks the checks
+    # does not hold up the rest.
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
