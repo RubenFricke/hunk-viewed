@@ -55,7 +55,7 @@ describe('planRelease', () => {
     const plan = planRelease({
       bump: 'patch',
       packageVersion: '0.1.0',
-      tags: ['latest', 'v0.2.0-beta.1', 'v0.1.0', '0.3.0'],
+      tags: ['latest', 'v0.2.0-beta.1', 'v0.1.0', '0.3.0', 'v0.01.1'],
     });
 
     expect(plan.version).toBe('0.1.1');
