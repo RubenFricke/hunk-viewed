@@ -82,6 +82,21 @@ describe('planRelease', () => {
     ).toThrow('safe integer range');
   });
 
+  it('resumes the first tag without a previous tag', () => {
+    const plan = planRelease({
+      bump: 'major',
+      packageVersion: '0.1.0',
+      tags: ['v0.1.0'],
+      releases: new Map(),
+    });
+
+    expect(plan).toEqual({
+      version: '0.1.0',
+      tag: 'v0.1.0',
+      previousTag: null,
+    });
+  });
+
   it('refuses when package.json does not match the latest tag', () => {
     expect(() =>
       planRelease({
