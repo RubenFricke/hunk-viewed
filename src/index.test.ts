@@ -154,13 +154,16 @@ describe('viewed status through the extension', () => {
     expect(host.items.has('viewed')).toBe(false);
   });
 
-  it('shows a file mark even when hunk progress is disabled', async () => {
+  it('shows only the file mark and count when hunk progress is disabled', async () => {
     const host = loadExtension({ hunk_progress: false });
-    await host.load([FILE]);
-    await host.toggle(FILE, [FILE]);
-    await host.select(FILE.id);
+    await host.load([TWO_HUNK_FILE]);
+    await host.toggle(TWO_HUNK_FILE, [TWO_HUNK_FILE], 'toggleHunk', 0);
+    expect(host.items.size).toBe(0);
 
+    await host.toggle(TWO_HUNK_FILE, [TWO_HUNK_FILE]);
+    await host.select(TWO_HUNK_FILE.id);
     expect(host.items.get('viewed')?.spans[0]?.text).toBe('✓ Viewed');
+    expect(host.items.has('progress')).toBe(true);
     expect(host.items.has('hunks')).toBe(false);
   });
 
