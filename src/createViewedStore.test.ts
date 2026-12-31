@@ -61,11 +61,15 @@ describe('createViewedStore', () => {
 
   it('keeps a mark when the same changes move to other line numbers', () => {
     const store = createViewedStore();
+    const hunks = store.hunksOf(CART);
     store.mark(CART);
+    expect(store.hunksOf(CART)).toBe(hunks);
+
     const moved = { ...CART, patch: '@@ -9,1 +9,1 @@\n-return 1;\n+return 2;' };
     store.reconcile([moved, ORDER]);
 
     expect(store.isViewed(moved)).toBe(true);
+    expect(store.hunksOf(moved)[0]?.lines[0]?.line).toBe(9);
   });
 
   it('drops a binary file mark when only the Git index line changes', () => {
