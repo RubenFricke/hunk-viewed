@@ -97,4 +97,13 @@ describe('the repository in the release notes', () => {
       'version=0.11.0\ntag=v0.11.0\nprevious_tag=v0.10.0\n',
     );
   });
+
+  it('names the original repository on a local run', () => {
+    const result = runRelease();
+
+    expect(result.status).toBe(0);
+    expect(readFileSync(notesFile, 'utf8')).toContain(
+      '`hunk extension install RubenFricke/hunk-viewed@v0.10.0`',
+    );
+  });
 });
