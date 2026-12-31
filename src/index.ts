@@ -61,8 +61,11 @@ const viewedExtension = (hunk: HunkExtensionAPI): void => {
     showProgress(ctx.statusLine, store.progress());
     showHunks(ctx.statusLine, null);
   };
+  /**
+   * Hunk also sends this event on every reload, just before `session_reload`
+   * with the same files. A handler for both would do the work twice.
+   */
   hunk.on('changeset_loaded', reconcile);
-  hunk.on('session_reload', reconcile);
   hunk.on('selection_changed', ({ fileId }, ctx) => {
     showHunks(ctx.statusLine, fileId === null ? null : store.fileById(fileId));
   });
