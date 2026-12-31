@@ -130,14 +130,15 @@ describe('viewed status through the extension', () => {
     expect(host.items.get('viewed')?.spans[0]?.text).toBe('✓ Viewed');
   });
 
-  it('clears a displayed mark when the file is unmarked', async () => {
+  it('clears the mark and count when the last viewed file is unmarked', async () => {
     const host = loadExtension();
     await host.load([FILE]);
     await host.toggle(FILE, [FILE]);
     expect(host.items.has('viewed')).toBe(true);
+    expect(host.items.has('progress')).toBe(true);
 
     await host.toggle(FILE, [FILE]);
-    expect(host.items.has('viewed')).toBe(false);
+    expect(host.items.size).toBe(0);
   });
 
   it('clears a displayed mark when no file is selected', async () => {
