@@ -108,6 +108,20 @@ describe('planRelease', () => {
     ).toThrow('draft release for v0.1.0');
   });
 
+  it('refuses to create a tag for an existing release', () => {
+    expect(() =>
+      planRelease({
+        bump: 'patch',
+        packageVersion: '0.1.0',
+        tags: ['v0.1.0'],
+        releases: new Map([
+          ['v0.1.0', 'published'],
+          ['v0.1.1', 'draft'],
+        ]),
+      }),
+    ).toThrow('already has a release for v0.1.1');
+  });
+
   it('refuses when package.json does not match the latest tag', () => {
     expect(() =>
       planRelease({
