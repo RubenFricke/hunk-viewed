@@ -96,7 +96,7 @@ const createViewedStore = (): ViewedStore => {
   return {
     isViewed,
     mark: (file) => {
-      changeKeysByPath.set(file.path, computeChangeKey(file.patch));
+      changeKeysByPath.set(file.path, changeKeyOf(file));
     },
     unmark: (file) => {
       changeKeysByPath.delete(file.path);
