@@ -18,7 +18,7 @@ on:
         default: false
 
 permissions:
-  contents: write
+  contents: read
 
 # Two releases at once would race for the same version.
 concurrency:
@@ -30,6 +30,8 @@ jobs:
     name: Release
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: write
     env:
       BUMP: ${{ inputs.bump }}
       DRY_RUN: ${{ inputs.dry_run }}
