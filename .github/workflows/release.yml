@@ -40,6 +40,8 @@ jobs:
       # Keeps the token in the checkout, because the job pushes to main.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # A rerun keeps the original SHA from before the release commit.
+          ref: ${{ inputs.dry_run && github.sha || github.ref }}
           fetch-depth: 0 # the plan needs every tag
       # Installs the Bun and Node.js versions in mise.toml.
       - uses: jdx/mise-action@82a612c5ab8bcda7cc5db6b7e81a8e7584c3dc6e # v5.2.3
@@ -64,6 +66,11 @@ jobs:
         env:
           TAG: ${{ steps.plan.outputs.tag }}
         run: |
+          # Only a missing release can proceed after main moves.
+          if [ "$(git rev-parse HEAD)" != "$GITHUB_SHA" ]; then
+            echo "main has moved. Start a new run to release its latest commit." >&2
+            exit 1
+          fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add package.json
