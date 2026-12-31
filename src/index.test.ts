@@ -31,11 +31,15 @@ const loadExtension = (config: Record<string, unknown> = {}) => {
   const handlers = new Map<ExtensionEventName, unknown>();
   const commands = new Map<string, ExtensionCommandHandler>();
   const items = new Map<string, ExtensionStatusItem>();
+  /** The item id of every status line write, both set and clear. */
+  const statusWrites: string[] = [];
   const statusLine: ExtensionStatusLineControls = {
     set: (item) => {
+      statusWrites.push(item.id);
       items.set(item.id, item);
     },
     clear: (id) => {
+      statusWrites.push(id);
       items.delete(id);
     },
   };
@@ -108,7 +112,7 @@ const loadExtension = (config: Record<string, unknown> = {}) => {
     }
     await handler({ ...recorded.ctx, statusLine } as ExtensionCommandContext);
   };
-  return { items, load, select, toggle };
+  return { items, statusWrites, load, select, toggle };
 };
 
 describe('viewed status through the extension', () => {
@@ -209,6 +213,22 @@ describe('viewed status through the extension', () => {
     await host.load([changed], true);
     await host.select(changed.id);
     expect(host.items.has('viewed')).toBe(false);
+  });
+
+  it('handles the first load and every reload exactly once', async () => {
+    const host = loadExtension();
+    /** The extension writes the file count once each time it handles a load. */
+    const countHandledLoads = (): number =>
+      host.statusWrites.filter((id) => id === 'progress').length;
+
+    await host.load([FILE]);
+    expect(countHandledLoads()).toBe(1);
+
+    await host.load([FILE], true);
+    expect(countHandledLoads()).toBe(2);
+
+    await host.load([FILE], true);
+    expect(countHandledLoads()).toBe(3);
   });
 
   it('clears the indication when reload removes every file', async () => {
