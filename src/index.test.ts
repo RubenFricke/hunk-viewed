@@ -19,6 +19,9 @@ import recordCommandContext from '../test/recordCommandContext.ts';
 const FILE = fakeDiffFile({
   patch: '@@ -1,1 +1,1 @@\n-before\n+after',
 });
+const TWO_HUNK_FILE = fakeDiffFile({
+  patch: `${FILE.patch}\n@@ -20,1 +20,1 @@\n-old\n+new`,
+});
 const OTHER = fakeDiffFile({ id: 'git:1:other.ts', path: 'other.ts' });
 const BINARY = fakeDiffFile({
   id: 'git:0:image.bin',
@@ -170,20 +173,17 @@ describe('viewed status through the extension', () => {
   });
 
   it('replaces partial hunk progress with a file mark after the last hunk', async () => {
-    const file = fakeDiffFile({
-      patch: `${FILE.patch}\n@@ -20,1 +20,1 @@\n-old\n+new`,
-    });
     const host = loadExtension();
-    await host.load([file]);
-    await host.select(file.id);
+    await host.load([TWO_HUNK_FILE]);
+    await host.select(TWO_HUNK_FILE.id);
     expect(host.items.size).toBe(0);
 
-    await host.toggle(file, [file], 'toggleHunk', 0);
+    await host.toggle(TWO_HUNK_FILE, [TWO_HUNK_FILE], 'toggleHunk', 0);
     expect(host.items.get('hunks')?.spans[0]?.text).toBe('1 of 2 hunks viewed');
     expect(host.items.has('viewed')).toBe(false);
     expect(host.items.has('progress')).toBe(false);
 
-    await host.toggle(file, [file], 'toggleHunk', 1);
+    await host.toggle(TWO_HUNK_FILE, [TWO_HUNK_FILE], 'toggleHunk', 1);
     expect(host.items.get('viewed')?.spans[0]?.text).toBe('✓ Viewed');
     expect(host.items.has('hunks')).toBe(false);
     expect(host.items.get('progress')?.spans[0]?.text).toBe(
