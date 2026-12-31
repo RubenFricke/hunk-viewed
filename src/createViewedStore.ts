@@ -38,6 +38,7 @@ export interface ViewedStore {
 
 interface CachedPatch {
   readonly patch: string;
+  changeKey?: string;
   hunks?: readonly ParsedHunk[];
 }
 
@@ -61,6 +62,11 @@ const createViewedStore = (): ViewedStore => {
     parsedByPath.set(file.path, entry);
     return entry;
   };
+  const changeKeyOf = (file: ViewedFile): string => {
+    const cached = cachedPatch(file);
+    cached.changeKey ??= computeChangeKey(cached.patch);
+    return cached.changeKey;
+  };
   const hunksOf = (file: ViewedFile): readonly ParsedHunk[] => {
     const cached = cachedPatch(file);
     cached.hunks ??= parseHunks(cached.patch);
@@ -72,10 +78,8 @@ const createViewedStore = (): ViewedStore => {
   let files: readonly ViewedFile[] = [];
 
   const isViewed = (file: ViewedFile): boolean => {
-    const changeKey = changeKeysByPath.get(file.path);
-    return (
-      changeKey !== undefined && changeKey === computeChangeKey(file.patch)
-    );
+    const markedKey = changeKeysByPath.get(file.path);
+    return markedKey !== undefined && markedKey === changeKeyOf(file);
   };
   const hunkKey = (file: ViewedFile, index: number): string | undefined =>
     hunksOf(file)[index]?.key;
