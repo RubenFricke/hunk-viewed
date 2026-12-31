@@ -46,9 +46,21 @@ jobs:
           BUMP: ${{ inputs.bump }}
         run: bun run scripts/release.ts --bump "$BUMP" --dry-run
 
+  # Fails the run, because a run with only skipped jobs would look successful.
+  refuse:
+    name: Refuse to release any branch but main
+    if: ${{ !inputs.dry_run && github.ref != 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - run: |
+          echo "Releases come from main, not from $GITHUB_REF_NAME." >&2
+          exit 1
+
   release:
     name: Release
-    if: ${{ !inputs.dry_run }}
+    if: ${{ !inputs.dry_run && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -57,11 +69,6 @@ jobs:
       BUMP: ${{ inputs.bump }}
       DRY_RUN: ${{ inputs.dry_run }}
     steps:
-      - name: Refuse to release any branch but main
-        if: ${{ !inputs.dry_run && github.ref != 'refs/heads/main' }}
-        run: |
-          echo "Releases come from main, not from $GITHUB_REF_NAME." >&2
-          exit 1
       # Keeps the token in the checkout, because the job pushes to main.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
