@@ -1,9 +1,7 @@
 name: Release
 
-# One click releases the head of main: the job raises the version in
-# package.json, commits that, tags the commit and publishes a GitHub release.
-# Hunk installs the tagged source and reads the version from it, so the bump
-# has to land before the tag.
+# Finish a missing GitHub release before raising the version again.
+# Hunk reads package.json from the tag, so the version must land first.
 on:
   workflow_dispatch:
     inputs:
@@ -47,17 +45,22 @@ jobs:
       - uses: jdx/mise-action@82a612c5ab8bcda7cc5db6b7e81a8e7584c3dc6e # v5.2.3
       - run: bun install --frozen-lockfile
       - run: bun run check
+      - name: Read GitHub releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+            > "$RUNNER_TEMP/releases.json"
       - name: Plan the release
         id: plan
         run: |
-          notes=(--notes "$RUNNER_TEMP/requirements.md")
+          options=(--notes "$RUNNER_TEMP/requirements.md" --releases "$RUNNER_TEMP/releases.json")
           if [ "$DRY_RUN" = true ]; then
-            bun run scripts/release.ts --bump "$BUMP" --dry-run "${notes[@]}"
-          else
-            bun run scripts/release.ts --bump "$BUMP" "${notes[@]}"
+            options+=(--dry-run)
           fi
+          bun run scripts/release.ts --bump "$BUMP" "${options[@]}"
       - name: Commit, tag and push
-        if: ${{ !inputs.dry_run }}
+        if: ${{ !inputs.dry_run && steps.plan.outputs.resume == 'false' }}
         env:
           TAG: ${{ steps.plan.outputs.tag }}
         run: |
