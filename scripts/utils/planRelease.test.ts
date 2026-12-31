@@ -97,6 +97,17 @@ describe('planRelease', () => {
     });
   });
 
+  it('stops when the latest tag has a draft', () => {
+    expect(() =>
+      planRelease({
+        bump: 'patch',
+        packageVersion: '0.1.0',
+        tags: ['v0.1.0'],
+        releases: new Map([['v0.1.0', 'draft']]),
+      }),
+    ).toThrow('draft release for v0.1.0');
+  });
+
   it('refuses when package.json does not match the latest tag', () => {
     expect(() =>
       planRelease({
