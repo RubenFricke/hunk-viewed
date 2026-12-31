@@ -1,5 +1,11 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -105,5 +111,18 @@ describe('the repository in the release notes', () => {
     expect(readFileSync(notesFile, 'utf8')).toContain(
       '`hunk extension install RubenFricke/hunk-viewed@v0.10.0`',
     );
+  });
+
+  it('writes nothing when the repository is malformed', () => {
+    const manifestFile = join(workDir, 'package.json');
+    const manifestBefore = readFileSync(manifestFile, 'utf8');
+
+    const result = runRelease('some-fork/hunk-viewed`; echo injected');
+
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('GITHUB_REPOSITORY must be owner/name');
+    expect(existsSync(notesFile)).toBe(false);
+    expect(existsSync(outputFile)).toBe(false);
+    expect(readFileSync(manifestFile, 'utf8')).toBe(manifestBefore);
   });
 });
