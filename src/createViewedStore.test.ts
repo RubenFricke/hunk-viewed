@@ -68,6 +68,22 @@ describe('createViewedStore', () => {
     expect(store.isViewed(moved)).toBe(true);
   });
 
+  it('drops a binary file mark when only the Git index line changes', () => {
+    const store = createViewedStore();
+    const logo = {
+      id: 'git:0:logo.bin',
+      path: 'logo.bin',
+      patch:
+        'index 1111111..2222222 100644\nBinary files a/logo.bin and b/logo.bin differ',
+    };
+    const edited = { ...logo, patch: logo.patch.replace('2222222', '3333333') };
+    store.mark(logo);
+
+    expect(store.hunksOf(edited)).toEqual([]);
+    expect(store.reconcile([edited]).changed).toEqual([logo.path]);
+    expect(store.isViewed(logo)).toBe(false);
+  });
+
   it('drops a mark when the changes in the file differ', () => {
     const store = createViewedStore();
     store.mark(CART);
