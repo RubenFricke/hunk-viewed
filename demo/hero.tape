@@ -18,7 +18,7 @@ Hide
 Type `export XDG_CONFIG_HOME="$HUNK_VIEWED_DEMO/config" XDG_STATE_HOME="$HUNK_VIEWED_DEMO/state"` Enter
 Type `cd "$HUNK_VIEWED_DEMO/repo" && clear` Enter
 Type `hunk diff --theme github-dark --mode unified --extension "$HUNK_VIEWED_ROOT"` Enter
-Wait+Screen@15s /0 of 5 files viewed/
+Wait+Screen@15s /An empty cart cannot be ordered/
 # The first key after startup can get lost; spend it on a harmless one.
 Type "?"
 Sleep 400ms
