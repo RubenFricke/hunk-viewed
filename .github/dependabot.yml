@@ -1,0 +1,22 @@
+# Dependabot looks for new versions once a week. The CI workflow checks each
+# pull request that it opens.
+version: 2
+
+updates:
+  # Each action is pinned to a commit SHA with its version in a comment.
+  # Dependabot updates both and keeps the pin.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:30'
+      timezone: Europe/Amsterdam
+    cooldown:
+      default-days: 3
+    open-pull-requests-limit: 1
+    commit-message:
+      prefix: ci
+    groups:
+      actions:
+        patterns: ['*']
