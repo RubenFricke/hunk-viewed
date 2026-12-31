@@ -66,13 +66,15 @@ const loadExtension = (config: Record<string, unknown> = {}) => {
     name: Name,
     payload: ExtensionEventPayloads[Name],
   ): Promise<void> => {
-    const handler = handlers.get(name) as ExtensionEventHandler<Name>;
-    await handler(payload, {
+    const handler = handlers.get(name) as
+      ExtensionEventHandler<Name> | undefined;
+    await handler?.(payload, {
       cwd: '/fixture',
       statusLine,
       notify: () => undefined,
     } as unknown as ExtensionEventContext);
   };
+  /** Hunk sends both events on a reload, each with its own payload copy. */
   const load = async (
     files: readonly ExtensionDiffFile[],
     reload = false,
@@ -83,10 +85,12 @@ const loadExtension = (config: Record<string, unknown> = {}) => {
       title: 'Fixture review',
       files: [...files],
     };
+    await emit('changeset_loaded', { changeset });
     if (reload) {
-      await emit('session_reload', { changeset, reason: 'manual' });
-    } else {
-      await emit('changeset_loaded', { changeset });
+      await emit('session_reload', {
+        changeset: { ...changeset, files: [...files] },
+        reason: 'manual',
+      });
     }
   };
   const select = (fileId: string | null): Promise<void> =>
