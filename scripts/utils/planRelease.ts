@@ -11,6 +11,7 @@ interface PlanReleaseOptions {
   readonly bump: ReleaseBump;
   readonly packageVersion: string;
   readonly tags: readonly string[];
+  readonly releases?: ReadonlyMap<string, 'draft' | 'published'> | undefined;
 }
 
 type Version = readonly [number, number, number];
@@ -18,14 +19,15 @@ type Version = readonly [number, number, number];
 const RELEASE_TAG = /^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 
 /**
- * The tags are the record of what was released, and package.json on main
- * mirrors the latest of them. When the two differ, a release was made by hand
- * and the next version is anyone's guess, so the plan refuses.
+ * Checks that package.json on main matches the latest tag. The workflow pushes
+ * the tag before it publishes the release. If GitHub has no release for that
+ * tag, finish it before starting another one.
  */
 const planRelease = ({
   bump,
   packageVersion,
   tags,
+  releases,
 }: PlanReleaseOptions): ReleasePlan => {
   const format = (version: Version): string => {
     if (!version.every(Number.isSafeInteger)) {
@@ -63,12 +65,30 @@ const planRelease = ({
     );
   }
 
+  const latestTag = released.length > 0 ? `v${latestVersion}` : null;
+  if (latestTag && releases) {
+    const status = releases.get(latestTag);
+    if (status === 'draft') {
+      throw new Error(`GitHub has a draft release for ${latestTag}.`);
+    }
+
+    if (status === undefined) {
+      const previous = released.at(-2);
+      return {
+        version: latestVersion,
+        tag: latestTag,
+        previousTag: previous ? `v${format(previous)}` : null,
+      };
+    }
+  }
+
   const version = format(raise(latest));
-  return {
-    version,
-    tag: `v${version}`,
-    previousTag: released.length > 0 ? `v${latestVersion}` : null,
-  };
+  const tag = `v${version}`;
+  if (releases?.has(tag)) {
+    throw new Error(`GitHub already has a release for ${tag}.`);
+  }
+
+  return { version, tag, previousTag: latestTag };
 };
 
 export default planRelease;
