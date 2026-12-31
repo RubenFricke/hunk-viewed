@@ -72,6 +72,16 @@ describe('planRelease', () => {
     expect(plan.version).toBe('0.10.1');
   });
 
+  it('refuses to round a tag to a different version', () => {
+    expect(() =>
+      planRelease({
+        bump: 'patch',
+        packageVersion: '0.1.9007199254740992',
+        tags: ['v0.1.9007199254740993'],
+      }),
+    ).toThrow('safe integer range');
+  });
+
   it('refuses when package.json does not match the latest tag', () => {
     expect(() =>
       planRelease({
