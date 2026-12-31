@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 
 import buildRequirements from './utils/buildRequirements.ts';
-import parseManifest from './utils/parseManifest.ts';
+import parseManifest, { type Manifest } from './utils/parseManifest.ts';
 import planRelease, {
   RELEASE_BUMPS,
   type ReleaseBump,
@@ -27,6 +27,18 @@ const release = (argv: readonly string[]): void => {
   };
   const git = (...args: string[]): string =>
     execFileSync('git', args, { encoding: 'utf8' });
+  const taggedManifest = (tag: string): Manifest => {
+    const manifest = parseManifest(
+      git('show', `refs/tags/${tag}:package.json`),
+    );
+    if (`v${manifest.version}` !== tag) {
+      throw new Error(
+        `The version in package.json at ${tag} does not match the tag.`,
+      );
+    }
+
+    return manifest;
+  };
 
   const bump = valueOf('--bump');
   if (!isBump(bump)) {
@@ -50,7 +62,7 @@ const release = (argv: readonly string[]): void => {
   console.log(`Next release: ${plan.tag} (${after}).`);
 
   const previousManifest = plan.previousTag
-    ? parseManifest(git('show', `${plan.previousTag}:package.json`))
+    ? taggedManifest(plan.previousTag)
     : null;
   const requirements = buildRequirements({
     repository: REPOSITORY,
