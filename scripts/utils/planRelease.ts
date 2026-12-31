@@ -15,7 +15,7 @@ interface PlanReleaseOptions {
 
 type Version = readonly [number, number, number];
 
-const RELEASE_TAG = /^v(\d+)\.(\d+)\.(\d+)$/;
+const RELEASE_TAG = /^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 
 /**
  * The tags are the record of what was released, and package.json on main
@@ -27,7 +27,14 @@ const planRelease = ({
   packageVersion,
   tags,
 }: PlanReleaseOptions): ReleasePlan => {
-  const format = (version: Version): string => version.join('.');
+  const format = (version: Version): string => {
+    if (!version.every(Number.isSafeInteger)) {
+      throw new Error('The release version exceeds the safe integer range.');
+    }
+
+    return version.join('.');
+  };
+
   const raise = ([major, minor, patch]: Version): Version => {
     switch (bump) {
       case 'major':
