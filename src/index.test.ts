@@ -203,14 +203,17 @@ describe('viewed status through the extension', () => {
     expect(host.items.get('viewed')?.spans[0]?.text).toBe('✓ Viewed');
   });
 
-  it('drops the indication when reload changes a viewed patch', async () => {
+  it('clears the mark and count when a reload changes the only viewed patch', async () => {
     const host = loadExtension();
     await host.load([FILE]);
     await host.toggle(FILE, [FILE]);
     expect(host.items.has('viewed')).toBe(true);
+    expect(host.items.has('progress')).toBe(true);
 
     const changed = { ...FILE, patch: `${FILE.patch}\n+another line` };
     await host.load([changed], true);
+    expect(host.items.has('progress')).toBe(false);
+
     await host.select(changed.id);
     expect(host.items.has('viewed')).toBe(false);
   });
