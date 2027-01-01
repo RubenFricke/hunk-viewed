@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import createToggleFile, { type MarkingLock } from './createToggleFile.ts';
-import createViewedStore, { type ViewedStore } from './createViewedStore.ts';
+import createToggleFile from './createToggleFile.ts';
+import createDependencies from '../test/createDependencies.ts';
 import fakeDiffFile from '../test/fakeDiffFile.ts';
 import recordCommandContext from '../test/recordCommandContext.ts';
 
@@ -39,35 +39,6 @@ const recordContext = (
     viewIsActive?: boolean;
   } = {},
 ) => recordCommandContext(file, { files: FILES, ...options });
-
-const createDependencies = ({
-  waitForHunk = () => Promise.resolve(),
-}: { waitForHunk?: () => Promise<void> } = {}): {
-  store: ViewedStore;
-  announce: () => void;
-  showHunks: () => void;
-  waitForHunk: () => Promise<void>;
-  lock: MarkingLock;
-  announcements: number[];
-  hunkStatusCalls: (string | null)[];
-} => {
-  const store = createViewedStore();
-  const announcements: number[] = [];
-  const hunkStatusCalls: (string | null)[] = [];
-  return {
-    store,
-    announce: () => {
-      announcements.push(store.viewedFiles().length);
-    },
-    showHunks: (_statusLine?: unknown, file?: { path: string } | null) => {
-      hunkStatusCalls.push(file?.path ?? null);
-    },
-    waitForHunk,
-    lock: { isMarking: false },
-    announcements,
-    hunkStatusCalls,
-  };
-};
 
 describe('createToggleFile', () => {
   it('marks an unviewed file and folds it', async () => {
