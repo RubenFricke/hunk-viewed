@@ -59,11 +59,7 @@ jobs:
           bun add --dev --exact --no-save "hunkdiff@$VERSION" \
             --minimum-release-age-excludes="hunkdiff,hunkdiff-$platform"
 
-          launcher="$(node -p '
-            const { bin } = require("./node_modules/hunkdiff/package.json");
-            typeof bin === "string" ? bin : bin.hunk
-          ')"
-          installed="$(node "node_modules/hunkdiff/$launcher" --version)"
+          installed="$(node_modules/.bin/hunk --version)"
           if [ "$installed" != "$VERSION" ]; then
             echo "Expected Hunk $VERSION, but the installed hunk says $installed." >&2
             exit 1
