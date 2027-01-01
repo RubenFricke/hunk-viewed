@@ -31,7 +31,7 @@ const search = ({
     hunkCount: (file) => file.hunks,
     isHunkViewed: (file, index) =>
       viewedFiles.includes(file.id) ||
-      viewedHunks.includes(`${file.id}:${String(index)}`),
+      viewedHunks.includes(`${file.id}:${index}`),
   });
 
 describe('findNextUnviewedHunk', () => {

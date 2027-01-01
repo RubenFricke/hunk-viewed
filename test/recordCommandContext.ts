@@ -95,7 +95,7 @@ const recordCommandContext = (
           selectedFileIds.push(fileId);
         },
         selectHunk: (fileId, index) => {
-          selectedHunks.push(`${fileId}#${String(index)}`);
+          selectedHunks.push(`${fileId}#${index}`);
         },
       },
       commands: {

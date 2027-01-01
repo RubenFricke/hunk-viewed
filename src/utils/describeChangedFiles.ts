@@ -5,6 +5,6 @@
 const describeChangedFiles = (count: number): string =>
   count === 1
     ? '1 file has changed since viewed'
-    : `${String(count)} files have changed since viewed`;
+    : `${count} files have changed since viewed`;
 
 export default describeChangedFiles;
