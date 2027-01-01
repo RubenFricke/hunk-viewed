@@ -1,32 +1,14 @@
-import type { ExtensionStatusItem } from 'hunkdiff/extension';
 import { describe, expect, it } from 'vitest';
 
 import showViewedStatus from './showViewedStatus.ts';
-
-const recordStatusLine = (): {
-  items: Map<string, ExtensionStatusItem>;
-  statusLine: Parameters<typeof showViewedStatus>[0];
-} => {
-  const items = new Map<string, ExtensionStatusItem>();
-  return {
-    items,
-    statusLine: {
-      set: (item) => {
-        items.set(item.id, item);
-      },
-      clear: (id) => {
-        items.delete(id);
-      },
-    },
-  };
-};
+import recordStatusLine from '../test/recordStatusLine.ts';
 
 describe('showViewedStatus', () => {
   it('identifies the selected viewed file without inspecting its presentation', () => {
-    const { items, statusLine } = recordStatusLine();
+    const { set, statusLine } = recordStatusLine();
     showViewedStatus(statusLine, true);
 
-    expect([...items.values()]).toEqual([
+    expect(set).toEqual([
       {
         id: 'viewed',
         spans: [{ text: '✓ Viewed', tone: 'accent' }],
@@ -36,15 +18,10 @@ describe('showViewedStatus', () => {
   });
 
   it('removes the previous viewed indication without clearing other items', () => {
-    const { items, statusLine } = recordStatusLine();
-    const progress: ExtensionStatusItem = {
-      id: 'progress',
-      spans: [{ text: '1 of 2 files viewed' }],
-    };
-    statusLine.set(progress);
-    statusLine.set({ id: 'viewed', spans: [{ text: '✓ Viewed' }] });
+    const { set, cleared, statusLine } = recordStatusLine();
     showViewedStatus(statusLine, false);
 
-    expect([...items.values()]).toEqual([progress]);
+    expect(set).toEqual([]);
+    expect(cleared).toEqual(['viewed']);
   });
 });
