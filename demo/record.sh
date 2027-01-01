@@ -10,7 +10,7 @@ OUT="$ROOT/demo/out/hero.gif"
 FINAL="$ROOT/demo/hero.gif"
 MAX_BYTES=$((1500 * 1024))
 
-for tool in vhs ffmpeg hunk git; do
+for tool in vhs ffmpeg hunk git perl; do
   command -v "$tool" >/dev/null || { echo "$tool is not on PATH." >&2; exit 1; }
 done
 
@@ -82,56 +82,15 @@ EOF
 git add -A
 git commit -q -m "init"
 
-cat > src/cart.ts <<'EOF'
-export const total = (prices: number[]) =>
-  prices.reduce((sum, price) => sum + price, 0);
+cat >> src/cart.ts <<'EOF'
 
 export const isEmpty = (prices: number[]) =>
   prices.length === 0;
 EOF
-cat > src/order.ts <<'EOF'
-export const place = (items: string[]) => {
-  if (items.length === 0) {
-    throw new Error('An order needs items');
-  }
-  return { items, status: 'placed' };
-};
-EOF
-cat > src/user.ts <<'EOF'
-export const greet = (name: string) => `Hello ${name}`;
-EOF
-cat > src/stock.ts <<'EOF'
-export const inStock = (count: number) =>
-  count >= 1;
-
-const sizes = [
-  'xs',
-  's',
-  'm',
-  'l',
-  'xl',
-];
-
-export const isLow = (count: number) =>
-  count < 10;
-
-const colors = [
-  'red',
-  'green',
-  'blue',
-  'black',
-  'white',
-];
-
-export const reorder = (count: number) =>
-  count < 3;
-EOF
-cat > docs/guide.md <<'EOF'
-# Guide
-
-Add items to the cart, then place the order.
-An empty cart cannot be ordered.
-EOF
+perl -pi -e 's/empty order/An order needs items/' src/order.ts
+perl -pi -e 's/Hi/Hello/' src/user.ts
+perl -pi -e 's/> 0/>= 1/; s/< 5/< 10/; s/< 2/< 3/' src/stock.ts
+echo 'An empty cart cannot be ordered.' >> docs/guide.md
 
 cd "$ROOT"
 mkdir -p demo/out
