@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import createToggleFile from './createToggleFile.ts';
+import createToggleFile, { type MarkingLock } from './createToggleFile.ts';
 import createViewedStore, { type ViewedStore } from './createViewedStore.ts';
 import fakeDiffFile from '../test/fakeDiffFile.ts';
 import recordCommandContext from '../test/recordCommandContext.ts';
@@ -47,6 +47,7 @@ const createDependencies = ({
   announce: () => void;
   showHunks: () => void;
   waitForHunk: () => Promise<void>;
+  lock: MarkingLock;
   announcements: number[];
   hunkStatusCalls: (string | null)[];
 } => {
@@ -62,6 +63,7 @@ const createDependencies = ({
       hunkStatusCalls.push(file?.path ?? null);
     },
     waitForHunk,
+    lock: { isMarking: false },
     announcements,
     hunkStatusCalls,
   };
