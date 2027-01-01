@@ -72,6 +72,21 @@ describe('createViewedStore', () => {
     expect(store.hunksOf(moved)[0]?.lines[0]?.line).toBe(9);
   });
 
+  it('keeps a mark when only the Git header lines differ', () => {
+    const store = createViewedStore();
+    const indexed = {
+      ...CART,
+      patch: `index 1111111..2222222 100644\n${CART.patch}`,
+    };
+    const reindexed = {
+      ...CART,
+      patch: indexed.patch.replace('2222222', '3333333'),
+    };
+    store.mark(indexed);
+
+    expect(store.isViewed(reindexed)).toBe(true);
+  });
+
   it('drops a binary file mark when only the Git index line changes', () => {
     const store = createViewedStore();
     const logo = {
