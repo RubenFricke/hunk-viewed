@@ -18,7 +18,7 @@ const createViewedHighlighter = (
 ): ExtensionLineHighlighter => ({
   id: VIEWED_HUNKS_HIGHLIGHTER_ID,
   highlight: ({ file }) => {
-    /** A viewed file is folded; its hunks are not drawn. */
+    /** Hunk normally folds a viewed file, so no hunk needs dimming. */
     if (store.isViewed(file)) {
       return null;
     }
