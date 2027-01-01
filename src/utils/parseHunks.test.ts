@@ -46,6 +46,12 @@ describe('parseHunks', () => {
     expect(parseHunks(edited)[0]?.key).not.toBe(parseHunks(PATCH)[0]?.key);
   });
 
+  it('changes a key when the section text of the hunk header differs', () => {
+    const renamed = PATCH.replace('function tail()', 'function end()');
+
+    expect(parseHunks(renamed)[1]?.key).not.toBe(parseHunks(PATCH)[1]?.key);
+  });
+
   it('changes a key when the final newline comes or goes', () => {
     const withNewline = PATCH.replace('\n\\ No newline at end of file', '');
 

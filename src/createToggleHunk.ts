@@ -63,7 +63,8 @@ const createToggleHunk = ({
       return;
     }
     const hunks = store.hunksOf(file);
-    if (hunks.length === 0) {
+    /** A folded file was viewed as a whole, so opening it starts over. */
+    if (hunks.length === 0 || store.isViewed(file)) {
       await toggleFile(ctx);
       return;
     }
@@ -71,12 +72,6 @@ const createToggleHunk = ({
     const refresh = (): void => {
       ctx.highlights.refresh(VIEWED_HUNKS_HIGHLIGHTER_ID, { fileId: file.id });
     };
-
-    /** A folded file was viewed as a whole, so opening it starts over. */
-    if (store.isViewed(file)) {
-      await toggleFile(ctx);
-      return;
-    }
 
     if (store.isHunkViewed(file, index)) {
       store.unmarkHunk(file, index);
