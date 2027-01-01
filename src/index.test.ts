@@ -183,6 +183,19 @@ describe('viewed status through the extension', () => {
     expect(host.items.has('hunks')).toBe(false);
   });
 
+  it('keeps the mark when X arrives while x waits for Hunk', async () => {
+    const host = loadExtension();
+    await host.load([FILE]);
+    const marking = host.toggle(FILE, [FILE], 'toggleHunk');
+    const unmarking = host.toggle(FILE, [FILE]);
+    await Promise.all([marking, unmarking]);
+
+    expect(host.items.get('viewed')?.spans[0]?.text).toBe('✓ Viewed');
+    expect(host.items.get('progress')?.spans[0]?.text).toBe(
+      '1 of 1 file viewed',
+    );
+  });
+
   it('restores a retained mark after reload renumbers the selected file', async () => {
     const host = loadExtension();
     await host.load([FILE]);
