@@ -32,10 +32,8 @@ const modulePrivacyZones = MODULE_ROOTS.flatMap((root) =>
 /** Snapshots hide the expected value; write it out in the test. */
 const NO_SNAPSHOT = 'Write the expected value out in the test.';
 
-/** Fakes come in through the dependencies parameter, as the code expects. */
 const NO_MODULE_MOCK = 'Pass a fake through the dependencies parameter.';
 
-/** Test helpers stay out of the code that runs. */
 const testHelperZone = {
   target: ['src/**/!(*.test).ts'],
   from: ['test/**/*'],
