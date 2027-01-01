@@ -52,7 +52,7 @@ hunk_progress = true   # Hunk count only; the selected file's Viewed status stay
 
 ## What it reads and writes
 
-Nothing of its own. Marks live in memory for the session, the same way Hunk keeps its own review notes: no files of its own, no network, no shell commands, and nothing to clean up. To fold a file it reads that file's source through Hunk, read-only, like every file view; nothing of it is kept. Quit Hunk and the marks are gone.
+Nothing of its own. Marks live in memory for the session: no files of its own, no network, no shell commands, and nothing to clean up. To fold a file it reads that file's source through Hunk, read-only, like every file view; nothing of it is kept. Quit Hunk and the marks are gone.
 
 ## Compatibility
 

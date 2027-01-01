@@ -37,11 +37,10 @@ export interface ViewedStore {
 }
 
 /**
- * Nothing is written to disk, like Hunk's own review notes. Marks are keyed by
- * path, because Hunk renumbers file ids when a reload adds or drops a file. A
- * mark holds the change key of the patch it was set on, so it no longer counts
- * once the changes in the file differ. A hunk mark works the same way with the
- * key of one hunk.
+ * Nothing is written to disk. Marks are keyed by path, because Hunk renumbers
+ * file ids when a reload adds or drops a file. A mark holds the change key of
+ * the patch it was set on, so it no longer counts once the changes in the file
+ * differ. A hunk mark works the same way with the key of one hunk.
  */
 const createViewedStore = (): ViewedStore => {
   const changeKeysByPath = new Map<string, string>();
