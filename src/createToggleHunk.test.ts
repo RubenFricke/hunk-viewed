@@ -81,7 +81,7 @@ const createDependencies = ({
 const recordContext = (
   file: typeof CART | null,
   hunkIndex: number | null,
-  options: { files?: readonly (typeof CART)[]; isApplyEnabled?: boolean } = {},
+  options: { files?: readonly (typeof CART)[] } = {},
 ) => recordCommandContext(file, { files: FILES, hunkIndex, ...options });
 
 describe('createToggleHunk', () => {
