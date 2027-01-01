@@ -249,6 +249,17 @@ describe('createViewedStore', () => {
     expect(store.hunkProgress(TWO_HUNKS)).toEqual({ viewed: 2, total: 2 });
   });
 
+  it('drops a mark when only a later hunk differs', () => {
+    const store = createViewedStore();
+    const edited = {
+      ...TWO_HUNKS,
+      patch: TWO_HUNKS.patch.replace('+greet(name);', '+greet(user);'),
+    };
+    store.mark(TWO_HUNKS);
+
+    expect(store.isViewed(edited)).toBe(false);
+  });
+
   it('forgets the hunk marks of a file', () => {
     const store = createViewedStore();
     store.markHunk(TWO_HUNKS, 0);
