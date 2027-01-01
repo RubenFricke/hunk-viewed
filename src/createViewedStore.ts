@@ -1,6 +1,5 @@
 import type { ExtensionDiffFile } from 'hunkdiff/extension';
 
-import computeChangeKey from './utils/computeChangeKey.ts';
 import parseHunks, { type ParsedHunk } from './utils/parseHunks.ts';
 
 export type ViewedFile = Pick<ExtensionDiffFile, 'id' | 'path' | 'patch'>;
@@ -62,15 +61,22 @@ const createViewedStore = (): ViewedStore => {
     parsedByPath.set(file.path, entry);
     return entry;
   };
-  const changeKeyOf = (file: ViewedFile): string => {
-    const cached = cachedPatch(file);
-    cached.changeKey ??= computeChangeKey(cached.patch);
-    return cached.changeKey;
-  };
   const hunksOf = (file: ViewedFile): readonly ParsedHunk[] => {
     const cached = cachedPatch(file);
     cached.hunks ??= parseHunks(cached.patch);
     return cached.hunks;
+  };
+  /**
+   * A patch without hunks, such as a binary file, is its own key: its `index`
+   * line is then the only sign that the file changed.
+   */
+  const changeKeyOf = (file: ViewedFile): string => {
+    const cached = cachedPatch(file);
+    cached.changeKey ??=
+      hunksOf(file)
+        .map((hunk) => hunk.key)
+        .join() || cached.patch;
+    return cached.changeKey;
   };
 
   const changeKeysByPath = new Map<string, string>();
