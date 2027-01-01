@@ -93,15 +93,6 @@ describe('createToggleFile', () => {
     expect(selectedFileIds).toEqual(['git:1:src/order.ts']);
   });
 
-  it('jumps to the next unviewed file after marking', async () => {
-    const dependencies = createDependencies();
-    dependencies.store.mark(ORDER);
-    const { ctx, selectedFileIds } = recordContext(CART);
-    await createToggleFile(dependencies)(ctx);
-
-    expect(selectedFileIds).toEqual(['git:2:src/user.ts']);
-  });
-
   it('jumps back to an earlier unviewed file after the last file', async () => {
     const dependencies = createDependencies();
     dependencies.store.mark(ORDER);
@@ -160,7 +151,7 @@ describe('createToggleFile', () => {
     expect(dependencies.hunkStatusCalls).toEqual(['src/user.ts']);
   });
 
-  it('folds the other viewed files once Hunk has drawn the fold', async () => {
+  it('folds the other viewed files once Hunk has drawn the fold, then jumps', async () => {
     const seenWhileWaiting: number[] = [];
     const { ctx, executedCommands, selectedFileIds } = recordContext(CART);
     const dependencies = createDependencies({
