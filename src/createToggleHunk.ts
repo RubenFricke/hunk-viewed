@@ -51,11 +51,10 @@ const createToggleHunk = ({
   showHunks,
   toggleFile,
   waitForHunk = yieldToHunk,
+  lock,
 }: ToggleHunkDependencies): ToggleHunk => {
-  let isMarking = false;
-
   return async (ctx) => {
-    if (isMarking) {
+    if (lock.isMarking) {
       return;
     }
     const { file } = ctx.selection;
@@ -91,7 +90,7 @@ const createToggleHunk = ({
     const isLastHunk = hunks.every((_, hunkIndex) =>
       store.isHunkViewed(file, hunkIndex),
     );
-    isMarking = true;
+    lock.isMarking = true;
     try {
       const progress = isLastHunk
         ? await foldViewedFile(ctx, file, { store, announce, waitForHunk })
@@ -120,7 +119,7 @@ const createToggleHunk = ({
         ctx.notify('No unviewed file is visible', 'info');
       }
     } finally {
-      isMarking = false;
+      lock.isMarking = false;
     }
   };
 };
