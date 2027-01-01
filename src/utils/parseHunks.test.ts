@@ -55,20 +55,21 @@ describe('parseHunks', () => {
     );
   });
 
-  it('gives two identical hunks different keys', () => {
-    const twice = [
+  it('gives every identical hunk its own key', () => {
+    const repeated = [
       '@@ -1,1 +1,1 @@',
       '-a',
       '+b',
       '@@ -9,1 +9,1 @@',
       '-a',
       '+b',
+      '@@ -17,1 +17,1 @@',
+      '-a',
+      '+b',
     ].join('\n');
-    const [first, second] = parseHunks(twice);
+    const keys = parseHunks(repeated).map((hunk) => hunk.key);
 
-    expect(first?.key.endsWith('#0')).toBe(true);
-    expect(second?.key.endsWith('#1')).toBe(true);
-    expect(first?.key).not.toBe(second?.key);
+    expect(new Set(keys).size).toBe(3);
   });
 
   it('finds no hunks in a patch without them', () => {
