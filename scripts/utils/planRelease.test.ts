@@ -55,7 +55,7 @@ describe('planRelease', () => {
     const plan = planRelease({
       bump: 'patch',
       packageVersion: '0.1.0',
-      tags: ['latest', 'v0.2.0-beta.1', 'v0.1.0', '0.3.0'],
+      tags: ['latest', 'v0.2.0-beta.1', 'v0.1.0', '0.3.0', 'v0.01.1'],
     });
 
     expect(plan.version).toBe('0.1.1');
@@ -70,6 +70,56 @@ describe('planRelease', () => {
     });
 
     expect(plan.version).toBe('0.10.1');
+  });
+
+  it('refuses to round a tag to a different version', () => {
+    expect(() =>
+      planRelease({
+        bump: 'patch',
+        packageVersion: '0.1.9007199254740992',
+        tags: ['v0.1.9007199254740993'],
+      }),
+    ).toThrow('safe integer range');
+  });
+
+  it('resumes the first tag without a previous tag', () => {
+    const plan = planRelease({
+      bump: 'major',
+      packageVersion: '0.1.0',
+      tags: ['v0.1.0'],
+      releases: new Map(),
+    });
+
+    expect(plan).toEqual({
+      version: '0.1.0',
+      tag: 'v0.1.0',
+      previousTag: null,
+    });
+  });
+
+  it('stops when the latest tag has a draft', () => {
+    expect(() =>
+      planRelease({
+        bump: 'patch',
+        packageVersion: '0.1.0',
+        tags: ['v0.1.0'],
+        releases: new Map([['v0.1.0', 'draft']]),
+      }),
+    ).toThrow('draft release for v0.1.0');
+  });
+
+  it('refuses to create a tag for an existing release', () => {
+    expect(() =>
+      planRelease({
+        bump: 'patch',
+        packageVersion: '0.1.0',
+        tags: ['v0.1.0'],
+        releases: new Map([
+          ['v0.1.0', 'published'],
+          ['v0.1.1', 'draft'],
+        ]),
+      }),
+    ).toThrow('already has a release for v0.1.1');
   });
 
   it('refuses when package.json does not match the latest tag', () => {

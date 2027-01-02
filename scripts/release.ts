@@ -2,21 +2,20 @@ import { execFileSync } from 'node:child_process';
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 
 import buildRequirements from './utils/buildRequirements.ts';
-import parseManifest from './utils/parseManifest.ts';
+import parseManifest, { type Manifest } from './utils/parseManifest.ts';
+import parseReleases from './utils/parseReleases.ts';
 import planRelease, {
   RELEASE_BUMPS,
   type ReleaseBump,
 } from './utils/planRelease.ts';
 
 const USAGE =
-  'Usage: bun run scripts/release.ts --bump <patch|minor|major> [--dry-run] [--notes <file>]';
+  'Usage: bun run scripts/release.ts --bump <patch|minor|major> [--dry-run] [--notes <file>] [--releases <file>]';
 const REPOSITORY = 'RubenFricke/hunk-viewed';
 
 /**
- * Plans the next release from the tags, writes the top of its notes, and writes
- * the version to package.json unless this is a dry run. The commit, the tag and
- * the GitHub release are the workflow's job, so that they stay visible in one
- * place.
+ * Plans a new release or resumes a tagged one. On a retry, main can require a
+ * newer Hunk than the tag. Read both versions from the tags in that case.
  */
 const release = (argv: readonly string[]): void => {
   const isBump = (value: string | undefined): value is ReleaseBump =>
@@ -27,6 +26,18 @@ const release = (argv: readonly string[]): void => {
   };
   const git = (...args: string[]): string =>
     execFileSync('git', args, { encoding: 'utf8' });
+  const taggedManifest = (tag: string): Manifest => {
+    const manifest = parseManifest(
+      git('show', `refs/tags/${tag}:package.json`),
+    );
+    if (`v${manifest.version}` !== tag) {
+      throw new Error(
+        `The version in package.json at ${tag} does not match the tag.`,
+      );
+    }
+
+    return manifest;
+  };
 
   const bump = valueOf('--bump');
   if (!isBump(bump)) {
@@ -34,23 +45,37 @@ const release = (argv: readonly string[]): void => {
   }
   const isDryRun = argv.includes('--dry-run');
   const notesFile = valueOf('--notes');
+  const releasesFile = valueOf('--releases');
+  if (argv.includes('--releases') && !releasesFile) {
+    throw new Error(USAGE);
+  }
 
   const tags = git('tag', '--list', 'v*')
     .split('\n')
     .filter((tag) => tag !== '');
   const manifestText = readFileSync('package.json', 'utf8');
-  const manifest = parseManifest(manifestText);
+  const checkout = parseManifest(manifestText);
 
   const plan = planRelease({
     bump,
-    packageVersion: manifest.version,
+    packageVersion: checkout.version,
     tags,
+    releases: releasesFile
+      ? parseReleases(readFileSync(releasesFile, 'utf8'))
+      : undefined,
   });
-  const after = plan.previousTag ? `after ${plan.previousTag}` : 'the first';
-  console.log(`Next release: ${plan.tag} (${after}).`);
+  const resume = tags.includes(plan.tag);
+  if (resume) {
+    git('merge-base', '--is-ancestor', `refs/tags/${plan.tag}`, 'HEAD');
+  }
 
+  const after = plan.previousTag ? `after ${plan.previousTag}` : 'the first';
+  const action = resume ? 'Resume release' : 'Next release';
+  console.log(`${action}: ${plan.tag} (${after}).`);
+
+  const manifest = resume ? taggedManifest(plan.tag) : checkout;
   const previousManifest = plan.previousTag
-    ? parseManifest(git('show', `${plan.previousTag}:package.json`))
+    ? taggedManifest(plan.previousTag)
     : null;
   const requirements = buildRequirements({
     repository: REPOSITORY,
@@ -69,11 +94,15 @@ const release = (argv: readonly string[]): void => {
   if (output !== undefined) {
     appendFileSync(
       output,
-      `version=${plan.version}\ntag=${plan.tag}\nprevious_tag=${plan.previousTag ?? ''}\n`,
+      `version=${plan.version}\ntag=${plan.tag}\nprevious_tag=${plan.previousTag ?? ''}\nresume=${String(resume)}\n`,
     );
   }
   if (isDryRun) {
     console.log('Dry run: package.json stays as it is.');
+    return;
+  }
+
+  if (resume) {
     return;
   }
 
