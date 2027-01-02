@@ -127,7 +127,8 @@ describe('createToggleHunk', () => {
     const { store } = dependencies;
     store.reconcile(FILES);
     const toggleHunk = createToggleHunk(dependencies);
-    for (const hunkIndex of [0, 1, 2]) {
+    /** The bottom hunk comes first, because it must not fold the file alone. */
+    for (const hunkIndex of [2, 0, 1]) {
       await toggleHunk(recordContext(USER, hunkIndex).ctx);
     }
     expect(store.isViewed(USER)).toBe(true);
