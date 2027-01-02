@@ -7,10 +7,10 @@ import planRelease, {
   RELEASE_BUMPS,
   type ReleaseBump,
 } from './utils/planRelease.ts';
+import resolveRepository from './utils/resolveRepository.ts';
 
 const USAGE =
   'Usage: bun run scripts/release.ts --bump <patch|minor|major> [--dry-run] [--notes <file>]';
-const REPOSITORY = 'RubenFricke/hunk-viewed';
 
 /**
  * Plans the next release from the tags, writes the top of its notes, and writes
@@ -53,7 +53,7 @@ const release = (argv: readonly string[]): void => {
     ? parseManifest(git('show', `${plan.previousTag}:package.json`))
     : null;
   const requirements = buildRequirements({
-    repository: REPOSITORY,
+    repository: resolveRepository(process.env.GITHUB_REPOSITORY),
     current: manifest,
     previous:
       plan.previousTag && previousManifest
