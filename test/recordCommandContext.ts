@@ -1,8 +1,9 @@
 import type {
   ExtensionDiffFile,
   ExtensionStatusItem,
-  ExtensionStatusLineControls,
 } from 'hunkdiff/extension';
+
+import type { ToggleHunkContext } from '../src/createToggleHunk.ts';
 
 const APPLY_TO_ALL_MATCHING = 'hunk.view.applyFilePresentationToAllMatching';
 
@@ -24,31 +25,7 @@ interface RecordedCommandContext {
   readonly refreshedFileIds: string[];
   readonly statusItems: ExtensionStatusItem[];
   readonly notices: string[];
-  readonly ctx: {
-    readonly selection: {
-      readonly file: ExtensionDiffFile | null;
-      readonly files: readonly ExtensionDiffFile[];
-      readonly hunkIndex: number | null;
-    };
-    readonly fileViews: {
-      select: (viewId: string | null) => void;
-      refresh: (viewId: string, options?: { fileId?: string }) => void;
-      isActive: (viewId: string) => boolean;
-    };
-    readonly navigation: {
-      selectFile: (fileId: string) => void;
-      selectHunk: (fileId: string, hunkIndex: number) => void;
-    };
-    readonly commands: {
-      isEnabled: (commandId: string) => boolean;
-      execute: (commandId: string) => boolean;
-    };
-    readonly highlights: {
-      refresh: (highlighterId: string, options?: { fileId?: string }) => void;
-    };
-    readonly statusLine: ExtensionStatusLineControls;
-    readonly notify: (message: string) => void;
-  };
+  readonly ctx: ToggleHunkContext;
 }
 
 /** A fake command context that records what a command did to Hunk. */
@@ -95,7 +72,7 @@ const recordCommandContext = (
           selectedFileIds.push(fileId);
         },
         selectHunk: (fileId, index) => {
-          selectedHunks.push(`${fileId}#${String(index)}`);
+          selectedHunks.push(`${fileId}#${index}`);
         },
       },
       commands: {

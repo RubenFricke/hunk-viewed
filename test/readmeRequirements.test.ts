@@ -1,12 +1,11 @@
 import { readFile } from 'node:fs/promises';
-import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join, resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
 import parseManifest from '../scripts/utils/parseManifest.ts';
 
-const PACKAGE_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const PACKAGE_ROOT = resolve(import.meta.dirname, '..');
 
 /**
  * The README states the minimum Hunk in one place, by hand. CI tests the
@@ -20,7 +19,7 @@ describe('README', () => {
     const readme = await readFile(join(PACKAGE_ROOT, 'README.md'), 'utf8');
 
     expect(readme).toContain(
-      `Requires Hunk ${manifest.hunkVersion} or newer (extension API ${String(manifest.apiVersion)}).`,
+      `Requires Hunk ${manifest.hunkVersion} or newer (extension API ${manifest.apiVersion}).`,
     );
   });
 });

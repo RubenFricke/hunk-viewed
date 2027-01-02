@@ -51,19 +51,6 @@ describe('createViewedStore', () => {
     expect(store.isViewed(moved)).toBe(true);
   });
 
-  it('drops a mark when the changes in the file differ', () => {
-    const store = createViewedStore();
-    store.mark(CART);
-    const edited = {
-      ...CART,
-      patch: '@@ -1,1 +1,1 @@\n-return 1;\n+return 3;',
-    };
-
-    expect(store.isViewed(edited)).toBe(false);
-    store.reconcile([edited]);
-    expect(store.isViewed(CART)).toBe(false);
-  });
-
   it('reports no dropped marks when nothing changed', () => {
     const store = createViewedStore();
     store.mark(CART);
@@ -86,6 +73,7 @@ describe('createViewedStore', () => {
       changed: ['src/cart.ts'],
       removed: [],
     });
+    expect(store.isViewed(CART)).toBe(false);
   });
 
   it('reports a mark dropped because the file left the review', () => {

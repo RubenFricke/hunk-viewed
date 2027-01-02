@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import createToggleFile, { type MarkingLock } from './createToggleFile.ts';
-import createViewedStore, { type ViewedStore } from './createViewedStore.ts';
+import createToggleFile from './createToggleFile.ts';
+import createDependencies from '../test/createDependencies.ts';
 import fakeDiffFile from '../test/fakeDiffFile.ts';
 import recordCommandContext from '../test/recordCommandContext.ts';
 
@@ -40,35 +40,6 @@ const recordContext = (
   } = {},
 ) => recordCommandContext(file, { files: FILES, ...options });
 
-const createDependencies = ({
-  waitForHunk = () => Promise.resolve(),
-}: { waitForHunk?: () => Promise<void> } = {}): {
-  store: ViewedStore;
-  announce: () => void;
-  showHunks: () => void;
-  waitForHunk: () => Promise<void>;
-  lock: MarkingLock;
-  announcements: number[];
-  hunkStatusCalls: (string | null)[];
-} => {
-  const store = createViewedStore();
-  const announcements: number[] = [];
-  const hunkStatusCalls: (string | null)[] = [];
-  return {
-    store,
-    announce: () => {
-      announcements.push(store.viewedFiles().length);
-    },
-    showHunks: (_statusLine?: unknown, file?: { path: string } | null) => {
-      hunkStatusCalls.push(file?.path ?? null);
-    },
-    waitForHunk,
-    lock: { isMarking: false },
-    announcements,
-    hunkStatusCalls,
-  };
-};
-
 describe('createToggleFile', () => {
   it('marks an unviewed file and folds it', async () => {
     const dependencies = createDependencies();
@@ -91,15 +62,6 @@ describe('createToggleFile', () => {
     expect(selectedViews).toEqual([]);
     expect(refreshedViews).toEqual(['viewed:git:0:src/cart.ts']);
     expect(selectedFileIds).toEqual(['git:1:src/order.ts']);
-  });
-
-  it('jumps to the next unviewed file after marking', async () => {
-    const dependencies = createDependencies();
-    dependencies.store.mark(ORDER);
-    const { ctx, selectedFileIds } = recordContext(CART);
-    await createToggleFile(dependencies)(ctx);
-
-    expect(selectedFileIds).toEqual(['git:2:src/user.ts']);
   });
 
   it('jumps back to an earlier unviewed file after the last file', async () => {
@@ -160,7 +122,7 @@ describe('createToggleFile', () => {
     expect(dependencies.hunkStatusCalls).toEqual(['src/user.ts']);
   });
 
-  it('folds the other viewed files once Hunk has drawn the fold', async () => {
+  it('folds the other viewed files once Hunk has drawn the fold, then jumps', async () => {
     const seenWhileWaiting: number[] = [];
     const { ctx, executedCommands, selectedFileIds } = recordContext(CART);
     const dependencies = createDependencies({

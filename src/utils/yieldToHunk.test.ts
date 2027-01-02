@@ -1,18 +1,25 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import yieldToHunk from './yieldToHunk.ts';
 
 describe('yieldToHunk', () => {
-  it('resolves after the microtasks that were queued before it', async () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('resolves on a timer, after microtasks and a setImmediate', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout'] });
     const order: string[] = [];
     const yielded = yieldToHunk().then(() => {
       order.push('hunk');
     });
-    await Promise.resolve().then(() => {
-      order.push('microtask');
+    await new Promise((resolve) => {
+      setImmediate(resolve);
     });
+    order.push('immediate');
+    vi.advanceTimersByTime(0);
     await yielded;
 
-    expect(order).toEqual(['microtask', 'hunk']);
+    expect(order).toEqual(['immediate', 'hunk']);
   });
 });

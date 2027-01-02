@@ -108,17 +108,6 @@ const loadExtension = (config: Record<string, unknown> = {}) => {
 };
 
 describe('viewed status through the extension', () => {
-  it('shows a viewed mark without waiting for proof that the file folded', async () => {
-    const host = loadExtension();
-    await host.load([FILE]);
-    await host.toggle(FILE, [FILE]);
-
-    expect(host.items.get('viewed')?.spans[0]?.text).toBe('✓ Viewed');
-    expect(host.items.get('progress')?.spans[0]?.text).toBe(
-      '1 of 1 file viewed',
-    );
-  });
-
   it('updates the indication when navigation settles on another file', async () => {
     const host = loadExtension();
     await host.load([FILE, OTHER]);

@@ -2,7 +2,8 @@ name: Newest Hunk
 
 # The CI workflow tests the oldest Hunk that hunk-viewed supports, from the
 # lockfile. This one tests the newest Hunk release, so a release that breaks
-# the extension shows up the same day instead of in a user's report.
+# the types or the loading of the extension shows up the same day. Folding and
+# marking run only against fakes.
 on:
   pull_request:
     branches: [main]

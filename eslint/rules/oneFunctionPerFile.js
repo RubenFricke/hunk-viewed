@@ -1,11 +1,6 @@
 /** @import {Rule} from 'eslint' */
 
-/**
- * Checks if a node is a function that can be a top-level declaration.
- *
- * @param {unknown} node - Any AST node, or nothing.
- * @returns {boolean} True for arrow functions and function expressions.
- */
+/** @param {unknown} node */
 const isFunctionExpression = (node) =>
   typeof node === 'object' &&
   node !== null &&

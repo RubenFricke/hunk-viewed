@@ -21,7 +21,7 @@ export const TOGGLE_HUNK_COMMAND = {
   key: 'x',
 } as const satisfies ExtensionCommand;
 
-interface ToggleHunkContext extends ToggleFileContext {
+export interface ToggleHunkContext extends ToggleFileContext {
   readonly selection: Pick<
     ExtensionReviewSelection,
     'file' | 'files' | 'hunkIndex'
@@ -40,10 +40,9 @@ interface ToggleHunkDependencies extends ToggleFileDependencies {
 type ToggleHunk = (ctx: ToggleHunkContext) => Promise<void>;
 
 /**
- * A viewed hunk is dimmed; the file folds once its last hunk is viewed. Each
- * mark moves on to the next hunk that is still unviewed, in this file or a
- * later one, because a file view cannot fold one hunk on its own. A folded file
- * opens with no hunk viewed, whichever key opens it.
+ * A viewed hunk is dimmed, because a file view cannot fold one hunk on its own;
+ * the file folds once all its hunks are viewed. Each mark jumps to the next
+ * unviewed hunk, and after the last one to the first unviewed hunk above.
  */
 const createToggleHunk = ({
   store,
