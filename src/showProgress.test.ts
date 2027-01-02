@@ -1,31 +1,7 @@
-import type {
-  ExtensionStatusItem,
-  ExtensionStatusLineControls,
-} from 'hunkdiff/extension';
 import { describe, expect, it } from 'vitest';
 
 import showProgress from './showProgress.ts';
-
-const recordStatusLine = (): {
-  statusLine: ExtensionStatusLineControls;
-  set: ExtensionStatusItem[];
-  cleared: string[];
-} => {
-  const set: ExtensionStatusItem[] = [];
-  const cleared: string[] = [];
-  return {
-    set,
-    cleared,
-    statusLine: {
-      set: (item) => {
-        set.push(item);
-      },
-      clear: (id) => {
-        cleared.push(id);
-      },
-    },
-  };
-};
+import recordStatusLine from '../test/recordStatusLine.ts';
 
 describe('showProgress', () => {
   it('shows the viewed files at the right of the status line', () => {

@@ -21,7 +21,7 @@ export const TOGGLE_HUNK_COMMAND = {
   key: 'x',
 } as const satisfies ExtensionCommand;
 
-interface ToggleHunkContext extends ToggleFileContext {
+export interface ToggleHunkContext extends ToggleFileContext {
   readonly selection: Pick<
     ExtensionReviewSelection,
     'file' | 'files' | 'hunkIndex'
