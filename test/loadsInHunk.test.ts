@@ -1,4 +1,4 @@
-import { spawn } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -35,11 +35,12 @@ const probeExtension = async (
   extensionDir: string,
 ): Promise<string> => {
   const cli = await findHunkCli();
-  const child = spawn(
+  const { error, stdout, stderr } = spawnSync(
     process.execPath,
     [cli, '--extension', extensionDir, PROBE_COMMAND],
     {
       cwd: workDir,
+      encoding: 'utf8',
       env: {
         ...process.env,
         XDG_CONFIG_HOME: join(workDir, 'config'),
@@ -48,34 +49,19 @@ const probeExtension = async (
         HUNK_DISABLE_UPDATE_NOTICE: '1',
       },
       stdio: ['ignore', 'pipe', 'pipe'],
+      timeout: HUNK_TIMEOUT_MS,
     },
   );
+  const output = stdout + stderr;
 
-  let output = '';
-  child.stdout.setEncoding('utf8');
-  child.stderr.setEncoding('utf8');
-  child.stdout.on('data', (chunk: string) => {
-    output += chunk;
-  });
-  child.stderr.on('data', (chunk: string) => {
-    output += chunk;
-  });
+  if (error && 'code' in error && error.code === 'ETIMEDOUT') {
+    throw new Error(`Hunk did not stop.\n${output}`, { cause: error });
+  }
+  if (error) {
+    throw error;
+  }
 
-  await new Promise<void>((resolveExit, rejectExit) => {
-    const timer = setTimeout(() => {
-      child.kill();
-      rejectExit(new Error(`Hunk did not stop.\n${output}`));
-    }, HUNK_TIMEOUT_MS);
-    child.on('error', (error) => {
-      clearTimeout(timer);
-      rejectExit(error);
-    });
-    /** Hunk exits with 1 for the unknown command, also when all loads. */
-    child.on('close', () => {
-      clearTimeout(timer);
-      resolveExit();
-    });
-  });
+  /** Hunk exits with 1 for the unknown command, also when all loads. */
   return output;
 };
 
