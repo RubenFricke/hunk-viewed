@@ -36,6 +36,12 @@ export interface ViewedStore {
   readonly hunkProgress: (file: ViewedFile) => ViewedProgress;
 }
 
+interface CachedPatch {
+  readonly patch: string;
+  changeKey?: string;
+  hunks?: readonly ParsedHunk[];
+}
+
 /**
  * Nothing is written to disk, like Hunk's own review notes. Marks are keyed by
  * path, because Hunk renumbers file ids when a reload adds or drops a file. A
@@ -44,29 +50,36 @@ export interface ViewedStore {
  * key of one hunk.
  */
 const createViewedStore = (): ViewedStore => {
+  const parsedByPath = new Map<string, CachedPatch>();
+
+  const cachedPatch = (file: ViewedFile): CachedPatch => {
+    const cached = parsedByPath.get(file.path);
+    if (cached?.patch === file.patch) {
+      return cached;
+    }
+
+    const entry = { patch: file.patch };
+    parsedByPath.set(file.path, entry);
+    return entry;
+  };
+  const changeKeyOf = (file: ViewedFile): string => {
+    const cached = cachedPatch(file);
+    cached.changeKey ??= computeChangeKey(cached.patch);
+    return cached.changeKey;
+  };
+  const hunksOf = (file: ViewedFile): readonly ParsedHunk[] => {
+    const cached = cachedPatch(file);
+    cached.hunks ??= parseHunks(cached.patch);
+    return cached.hunks;
+  };
+
   const changeKeysByPath = new Map<string, string>();
   const hunkKeysByPath = new Map<string, Set<string>>();
-  const parsedByPath = new Map<
-    string,
-    { patch: string; hunks: readonly ParsedHunk[] }
-  >();
   let files: readonly ViewedFile[] = [];
 
   const isViewed = (file: ViewedFile): boolean => {
-    const changeKey = changeKeysByPath.get(file.path);
-    return (
-      changeKey !== undefined && changeKey === computeChangeKey(file.patch)
-    );
-  };
-  /** A patch is hashed once per load, not on every key press. */
-  const hunksOf = (file: ViewedFile): readonly ParsedHunk[] => {
-    const cached = parsedByPath.get(file.path);
-    if (cached?.patch === file.patch) {
-      return cached.hunks;
-    }
-    const hunks = parseHunks(file.patch);
-    parsedByPath.set(file.path, { patch: file.patch, hunks });
-    return hunks;
+    const markedKey = changeKeysByPath.get(file.path);
+    return markedKey !== undefined && markedKey === changeKeyOf(file);
   };
   const hunkKey = (file: ViewedFile, index: number): string | undefined =>
     hunksOf(file)[index]?.key;
@@ -83,7 +96,7 @@ const createViewedStore = (): ViewedStore => {
   return {
     isViewed,
     mark: (file) => {
-      changeKeysByPath.set(file.path, computeChangeKey(file.patch));
+      changeKeysByPath.set(file.path, changeKeyOf(file));
     },
     unmark: (file) => {
       changeKeysByPath.delete(file.path);

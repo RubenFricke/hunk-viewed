@@ -42,13 +42,50 @@ describe('createViewedStore', () => {
     expect(store.isViewed(CART)).toBe(false);
   });
 
+  it('keeps the marked changes until another mark replaces them', () => {
+    const store = createViewedStore();
+    const edited = {
+      ...CART,
+      patch: CART.patch.replace('+return 2;', '+return 3;'),
+    };
+    store.mark(CART);
+
+    expect(store.isViewed(edited)).toBe(false);
+    expect(store.isViewed(CART)).toBe(true);
+
+    store.mark(edited);
+
+    expect(store.isViewed(CART)).toBe(false);
+    expect(store.isViewed(edited)).toBe(true);
+  });
+
   it('keeps a mark when the same changes move to other line numbers', () => {
     const store = createViewedStore();
+    const hunks = store.hunksOf(CART);
     store.mark(CART);
+    expect(store.hunksOf(CART)).toBe(hunks);
+
     const moved = { ...CART, patch: '@@ -9,1 +9,1 @@\n-return 1;\n+return 2;' };
     store.reconcile([moved, ORDER]);
 
     expect(store.isViewed(moved)).toBe(true);
+    expect(store.hunksOf(moved)[0]?.lines[0]?.line).toBe(9);
+  });
+
+  it('drops a binary file mark when only the Git index line changes', () => {
+    const store = createViewedStore();
+    const logo = {
+      id: 'git:0:logo.bin',
+      path: 'logo.bin',
+      patch:
+        'index 1111111..2222222 100644\nBinary files a/logo.bin and b/logo.bin differ',
+    };
+    const edited = { ...logo, patch: logo.patch.replace('2222222', '3333333') };
+    store.mark(logo);
+
+    expect(store.hunksOf(edited)).toEqual([]);
+    expect(store.reconcile([edited]).changed).toEqual([logo.path]);
+    expect(store.isViewed(logo)).toBe(false);
   });
 
   it('reports no dropped marks when nothing changed', () => {
