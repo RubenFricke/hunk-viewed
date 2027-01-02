@@ -30,7 +30,7 @@ const buildRequirements = ({
   const lines = [
     '## Requirements',
     '',
-    `Hunk ${current.hunkVersion} or newer (extension API ${String(current.apiVersion)}).`,
+    `Hunk ${current.hunkVersion} or newer (extension API ${current.apiVersion}).`,
   ];
   if (previous && isNewer(current.hunkVersion, previous.hunkVersion)) {
     lines.push(

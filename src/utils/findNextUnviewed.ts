@@ -8,7 +8,7 @@ interface FindNextUnviewedOptions<File> {
 
 /**
  * Searches after the given file first, then from the start of the review, so
- * pressing `x` alone walks through every file that is still unviewed.
+ * pressing `X` alone walks through every file that is still unviewed.
  */
 const findNextUnviewed = <File extends Pick<ExtensionDiffFile, 'id'>>({
   files,

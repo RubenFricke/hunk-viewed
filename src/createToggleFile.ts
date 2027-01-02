@@ -35,7 +35,7 @@ export interface MarkingLock {
 export interface ToggleFileDependencies {
   readonly store: ViewedStore;
   readonly announce: () => void;
-  /** Shows the hunk count of a file on the status line, or clears it. */
+  /** Shows or clears a file's viewed mark and, if enabled, its hunk count. */
   readonly showHunks: (
     statusLine: ExtensionStatusLineControls,
     file: ViewedFile | null,

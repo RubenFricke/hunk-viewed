@@ -19,7 +19,7 @@ describe('README', () => {
     const readme = await readFile(join(PACKAGE_ROOT, 'README.md'), 'utf8');
 
     expect(readme).toContain(
-      `Requires Hunk ${manifest.hunkVersion} or newer (extension API ${String(manifest.apiVersion)}).`,
+      `Requires Hunk ${manifest.hunkVersion} or newer (extension API ${manifest.apiVersion}).`,
     );
   });
 });

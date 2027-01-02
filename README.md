@@ -23,8 +23,8 @@ The status line shows `3 of 12 files viewed` on the right. On the left, it shows
 
 ## How it works
 
-- **A viewed hunk is dimmed.** Hunk recedes its text toward the background and keeps the diff colors. A file view can only fold a whole file, so a hunk stays in place until the last hunk of its file is viewed; then the file folds. A folded file was viewed as a whole, so opening it again, with `x` or `X`, starts over with no hunk viewed.
-- **The fold keeps the review intact.** When Hunk can fold a viewed file, it shows its own header plus one `✓ Viewed` row. `j` and `k` still stop there, once per file, and the cards of your notes stay under it. If a note cannot be placed in the fold, Hunk keeps the diff expanded; the viewed mark remains visible in the status line.
+- **A viewed hunk is dimmed.** Hunk recedes its text toward the background and keeps the diff colors. A file view can only fold a whole file, so a hunk stays in place until the last hunk of its file is viewed; then the file folds.
+- **The fold keeps the review intact.** When Hunk can fold a viewed file, it shows its own header plus one `✓ Viewed` row. `j` and `k` still stop there, once per file, and the cards of your notes stay under it.
 - **The jump** takes the next unviewed hunk below the selection, in this file or a later one, and after the last one the first unviewed hunk above. A file without hunks, such as a binary one, is one stop. Only files the filter shows take part.
 - **Folds come back by themselves.** Hunk forgets the presentation of a file when a reload renumbers it, so every fold brings every viewed file back in line with the marks. No separate command to fold again. That also means a viewed file you set back to the raw diff by hand folds again on the next fold; drop its mark with `X` instead.
 - **A mark holds a hash of the changes.** A file mark hashes the file's hunks, a hunk mark hashes that one hunk. A reload that changes those lines drops the mark, like GitHub does, and a notice counts the files that changed. Lines that merely moved up or down keep it.
@@ -52,7 +52,7 @@ hunk_progress = true   # Hunk count only; the selected file's Viewed status stay
 
 ## What it reads and writes
 
-Nothing of its own. Marks live in memory for the session, the same way Hunk keeps its own review notes: no files of its own, no network, no shell commands, and nothing to clean up. To fold a file it reads that file's source through Hunk, read-only, like every file view; nothing of it is kept. Quit Hunk and the marks are gone.
+Nothing of its own. Marks live in memory for the session: no files of its own, no network, no shell commands, and nothing to clean up. To fold a file it reads that file's source through Hunk, read-only, like every file view; nothing of it is kept. Quit Hunk and the marks are gone.
 
 ## Compatibility
 
