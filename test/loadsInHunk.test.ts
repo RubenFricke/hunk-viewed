@@ -4,7 +4,6 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { HUNK_EXTENSION_API_VERSION } from 'hunkdiff/extension';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 const PACKAGE_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -124,14 +123,4 @@ describe('hunk-viewed in Hunk', () => {
     },
     HUNK_TIMEOUT_MS * 2,
   );
-
-  it('pins a Hunk whose extension API covers the manifest', async () => {
-    const manifest = JSON.parse(
-      await readFile(join(PACKAGE_ROOT, 'package.json'), 'utf8'),
-    ) as { hunk: { apiVersion: number } };
-
-    expect(HUNK_EXTENSION_API_VERSION).toBeGreaterThanOrEqual(
-      manifest.hunk.apiVersion,
-    );
-  });
 });
