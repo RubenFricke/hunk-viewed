@@ -1,12 +1,12 @@
 import { spawnSync } from 'node:child_process';
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 const PACKAGE_ROOT = resolve(import.meta.dirname, '..');
-const HUNK_PACKAGE = join(PACKAGE_ROOT, 'node_modules', 'hunkdiff');
+const HUNK_CLI = join(PACKAGE_ROOT, 'node_modules', '.bin', 'hunk');
 const HUNK_TIMEOUT_MS = 15_000;
 
 /**
@@ -18,26 +18,10 @@ const PROBE_COMMAND = 'zz-load-probe';
 const UNKNOWN_COMMAND = `Unknown command: ${PROBE_COMMAND}`;
 const LOAD_FAILED = 'One or more extensions failed to load';
 
-const findHunkCli = async (): Promise<string> => {
-  const manifest = JSON.parse(
-    await readFile(join(HUNK_PACKAGE, 'package.json'), 'utf8'),
-  ) as { bin: string | Record<string, string> };
-  const bin =
-    typeof manifest.bin === 'string' ? manifest.bin : manifest.bin.hunk;
-  if (!bin) {
-    throw new Error('The hunkdiff package has no hunk binary.');
-  }
-  return join(HUNK_PACKAGE, bin);
-};
-
-const probeExtension = async (
-  workDir: string,
-  extensionDir: string,
-): Promise<string> => {
-  const cli = await findHunkCli();
+const probeExtension = (workDir: string, extensionDir: string): string => {
   const { error, stdout, stderr } = spawnSync(
-    process.execPath,
-    [cli, '--extension', extensionDir, PROBE_COMMAND],
+    HUNK_CLI,
+    ['--extension', extensionDir, PROBE_COMMAND],
     {
       cwd: workDir,
       encoding: 'utf8',
@@ -78,8 +62,8 @@ describe('hunk-viewed in Hunk', () => {
 
   it(
     'loads in the pinned Hunk version without extension errors',
-    async () => {
-      const output = await probeExtension(workDir, PACKAGE_ROOT);
+    () => {
+      const output = probeExtension(workDir, PACKAGE_ROOT);
 
       expect(output).toContain(UNKNOWN_COMMAND);
       expect(output).not.toContain(LOAD_FAILED);
@@ -101,7 +85,7 @@ describe('hunk-viewed in Hunk', () => {
         "export default () => { throw new Error('broken'); };\n",
       );
 
-      const output = await probeExtension(workDir, brokenDir);
+      const output = probeExtension(workDir, brokenDir);
 
       expect(output).toContain(UNKNOWN_COMMAND);
       expect(output).toContain(LOAD_FAILED);
