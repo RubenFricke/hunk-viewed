@@ -18,7 +18,7 @@ on:
         default: false
 
 permissions:
-  contents: write
+  contents: read
 
 # Two releases at once would race for the same version.
 concurrency:
@@ -26,19 +26,49 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  release:
-    name: Release
+  # A separate job, because the permissions of a job cannot depend on an input.
+  preview:
+    name: Preview
+    if: ${{ inputs.dry_run }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # the plan needs every tag
+          persist-credentials: false
+      # Installs the Bun and Node.js versions in mise.toml.
+      - uses: jdx/mise-action@82a612c5ab8bcda7cc5db6b7e81a8e7584c3dc6e # v5.2.3
+      - run: bun install --frozen-lockfile
+      - run: bun run check
+      - name: Show the release this would make
+        env:
+          BUMP: ${{ inputs.bump }}
+        run: bun run scripts/release.ts --bump "$BUMP" --dry-run
+
+  # Fails the run, because a run with only skipped jobs would look successful.
+  refuse:
+    name: Refuse to release any branch but main
+    if: ${{ !inputs.dry_run && github.ref != 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - run: |
+          echo "Releases come from main, not from $GITHUB_REF_NAME." >&2
+          exit 1
+
+  release:
+    name: Release
+    if: ${{ !inputs.dry_run && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
     env:
       BUMP: ${{ inputs.bump }}
       DRY_RUN: ${{ inputs.dry_run }}
     steps:
-      - name: Refuse to release any branch but main
-        if: ${{ !inputs.dry_run && github.ref != 'refs/heads/main' }}
-        run: |
-          echo "Releases come from main, not from $GITHUB_REF_NAME." >&2
-          exit 1
       # Keeps the token in the checkout, because the job pushes to main.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
