@@ -1,0 +1,55 @@
+# Dependabot looks for new versions once a week. The CI workflow checks each
+# pull request that it opens.
+version: 2
+
+updates:
+  # Each action is pinned to a commit SHA with its version in a comment.
+  # Dependabot updates both and keeps the pin.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:30'
+      timezone: Europe/Amsterdam
+    cooldown:
+      default-days: 3
+    open-pull-requests-limit: 1
+    commit-message:
+      prefix: ci
+    groups:
+      actions:
+        patterns: ['*']
+
+  - package-ecosystem: bun
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:30'
+      timezone: Europe/Amsterdam
+    # The same wait as minimumReleaseAge in bunfig.toml. Dependabot does not read
+    # that file.
+    cooldown:
+      default-days: 3
+    open-pull-requests-limit: 4
+    commit-message:
+      prefix: chore
+    ignore:
+      # The pin is the oldest Hunk that hunk-viewed supports. Only a person
+      # raises that minimum. compat.yml tests the newest Hunk every day.
+      - dependency-name: hunkdiff
+    # A major update gets its own pull request, so one that breaks the checks
+    # does not hold up the rest. So does each TypeScript update, because
+    # typescript-eslint can refuse a new TypeScript. New lint rules and new
+    # formatting can need code changes, so those packages have their own group.
+    groups:
+      lint-and-format:
+        patterns:
+          - '*eslint*'
+          - 'prettier*'
+        update-types: [minor, patch]
+      minor-and-patch:
+        patterns: ['*']
+        exclude-patterns: [typescript]
+        update-types: [minor, patch]
