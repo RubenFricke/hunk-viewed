@@ -19,6 +19,9 @@ import recordCommandContext from '../test/recordCommandContext.ts';
 const FILE = fakeDiffFile({
   patch: '@@ -1,1 +1,1 @@\n-before\n+after',
 });
+const TWO_HUNK_FILE = fakeDiffFile({
+  patch: `${FILE.patch}\n@@ -20,1 +20,1 @@\n-old\n+new`,
+});
 const OTHER = fakeDiffFile({ id: 'git:1:other.ts', path: 'other.ts' });
 const BINARY = fakeDiffFile({
   id: 'git:0:image.bin',
@@ -119,14 +122,15 @@ describe('viewed status through the extension', () => {
     expect(host.items.get('viewed')?.spans[0]?.text).toBe('✓ Viewed');
   });
 
-  it('clears a displayed mark when the file is unmarked', async () => {
+  it('clears the mark and count when the last viewed file is unmarked', async () => {
     const host = loadExtension();
     await host.load([FILE]);
     await host.toggle(FILE, [FILE]);
     expect(host.items.has('viewed')).toBe(true);
+    expect(host.items.has('progress')).toBe(true);
 
     await host.toggle(FILE, [FILE]);
-    expect(host.items.has('viewed')).toBe(false);
+    expect(host.items.size).toBe(0);
   });
 
   it('clears a displayed mark when no file is selected', async () => {
@@ -139,13 +143,16 @@ describe('viewed status through the extension', () => {
     expect(host.items.has('viewed')).toBe(false);
   });
 
-  it('shows a file mark even when hunk progress is disabled', async () => {
+  it('shows only the file mark and count when hunk progress is disabled', async () => {
     const host = loadExtension({ hunk_progress: false });
-    await host.load([FILE]);
-    await host.toggle(FILE, [FILE]);
-    await host.select(FILE.id);
+    await host.load([TWO_HUNK_FILE]);
+    await host.toggle(TWO_HUNK_FILE, [TWO_HUNK_FILE], 'toggleHunk', 0);
+    expect(host.items.size).toBe(0);
 
+    await host.toggle(TWO_HUNK_FILE, [TWO_HUNK_FILE]);
+    await host.select(TWO_HUNK_FILE.id);
     expect(host.items.get('viewed')?.spans[0]?.text).toBe('✓ Viewed');
+    expect(host.items.has('progress')).toBe(true);
     expect(host.items.has('hunks')).toBe(false);
   });
 
@@ -158,18 +165,22 @@ describe('viewed status through the extension', () => {
   });
 
   it('replaces partial hunk progress with a file mark after the last hunk', async () => {
-    const file = fakeDiffFile({
-      patch: `${FILE.patch}\n@@ -20,1 +20,1 @@\n-old\n+new`,
-    });
     const host = loadExtension();
-    await host.load([file]);
-    await host.toggle(file, [file], 'toggleHunk', 0);
+    await host.load([TWO_HUNK_FILE]);
+    await host.select(TWO_HUNK_FILE.id);
+    expect(host.items.size).toBe(0);
+
+    await host.toggle(TWO_HUNK_FILE, [TWO_HUNK_FILE], 'toggleHunk', 0);
     expect(host.items.get('hunks')?.spans[0]?.text).toBe('1 of 2 hunks viewed');
     expect(host.items.has('viewed')).toBe(false);
+    expect(host.items.has('progress')).toBe(false);
 
-    await host.toggle(file, [file], 'toggleHunk', 1);
+    await host.toggle(TWO_HUNK_FILE, [TWO_HUNK_FILE], 'toggleHunk', 1);
     expect(host.items.get('viewed')?.spans[0]?.text).toBe('✓ Viewed');
     expect(host.items.has('hunks')).toBe(false);
+    expect(host.items.get('progress')?.spans[0]?.text).toBe(
+      '1 of 1 file viewed',
+    );
   });
 
   it('keeps the mark when X arrives while x waits for Hunk', async () => {
@@ -197,14 +208,17 @@ describe('viewed status through the extension', () => {
     expect(host.items.get('viewed')?.spans[0]?.text).toBe('✓ Viewed');
   });
 
-  it('drops the indication when reload changes a viewed patch', async () => {
+  it('clears the mark and count when a reload changes the only viewed patch', async () => {
     const host = loadExtension();
     await host.load([FILE]);
     await host.toggle(FILE, [FILE]);
     expect(host.items.has('viewed')).toBe(true);
+    expect(host.items.has('progress')).toBe(true);
 
     const changed = { ...FILE, patch: `${FILE.patch}\n+another line` };
     await host.load([changed], true);
+    expect(host.items.has('progress')).toBe(false);
+
     await host.select(changed.id);
     expect(host.items.has('viewed')).toBe(false);
   });

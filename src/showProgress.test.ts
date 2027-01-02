@@ -41,13 +41,12 @@ describe('showProgress', () => {
     ]);
   });
 
-  it('mutes the text while no file is viewed', () => {
-    const { statusLine, set } = recordStatusLine();
+  it('clears the file count when no file is viewed', () => {
+    const { statusLine, set, cleared } = recordStatusLine();
     showProgress(statusLine, { viewed: 0, total: 5 });
 
-    expect(set[0]?.spans).toEqual([
-      { text: '0 of 5 files viewed', tone: 'muted' },
-    ]);
+    expect(set).toEqual([]);
+    expect(cleared).toEqual(['progress']);
   });
 
   it('says file for a review of one file', () => {

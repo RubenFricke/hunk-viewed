@@ -19,7 +19,7 @@ Requires Hunk 0.24.0 or newer (extension API 31). Releases are tagged, so you ca
 | `x` | `hunk-viewed.toggleHunk` | Mark the selected hunk viewed, dim it, and jump to the next hunk you have not viewed. When that was the last hunk of its file, the file folds. On a viewed hunk: drop its mark and stay.   |
 | `X` | `hunk-viewed.toggleFile` | Mark the whole file viewed, fold it to its header and one `✓ Viewed` row, and jump to the next file you have not viewed. On a folded file, `x` and `X` both unfold it with no hunk viewed. |
 
-The status line shows `3 of 12 files viewed` on the right. On the left, it shows `✓ Viewed` when the selected file is marked viewed, even if Hunk keeps its diff expanded. While the file is partly viewed, it shows `1 of 3 hunks viewed` instead. After the last hunk or file, the jump goes back to the first unviewed one above. When every file is viewed, a notice says `All 12 files viewed`; when only files hidden by the filter are left, it says `No unviewed file is visible`.
+The status line shows `3 of 12 files viewed` on the right. It hides the count when no file is marked viewed. On the left, it shows `✓ Viewed` when the selected file is marked viewed, even if Hunk keeps its diff expanded. While the file is partly viewed, it shows `1 of 3 hunks viewed` instead. After the last hunk or file, the jump goes back to the first unviewed one above. When every file is viewed, a notice says `All 12 files viewed`; when only files hidden by the filter are left, it says `No unviewed file is visible`.
 
 ## How it works
 
